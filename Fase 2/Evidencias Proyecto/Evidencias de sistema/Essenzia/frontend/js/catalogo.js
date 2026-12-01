@@ -1,34 +1,73 @@
-
 /* =====================================================
-   ESSENZIA - CATÁLOGO DE PERFUMES
+   ESSENZIA - CATÁLOGO PREMIUM
    Archivo: frontend/js/catalogo.js
 
-   Funcionalidades:
-   - Mostrar perfumes dinámicamente
-   - Buscar por nombre y marca
-   - Filtrar por categoría, género y familia olfativa
-   - Filtrar por ocasión y clima
-   - Mostrar cantidad de resultados
-   - Tarjetas con precios en CLP
-   - Integración con el carrito de main.js
+   FUNCIONALIDADES:
+   - Catálogo conectado a SQLite
+   - Precios actualizados
+   - Control de disponibilidad
+   - Buscador de fragancias
+   - Filtros combinados
+   - Ordenamiento de productos
+   - Carga progresiva
+   - Integración con favoritos
+   - Integración con carrito
 ===================================================== */
 
-import { perfumes } from "./data/perfumes.js";
+import {
+    crearBotonFavorito,
+    iniciarFavoritos
+} from "./favoritos.js";
 
 // =====================================================
-// 1. FORMATO DE PRECIOS
+// 1. CONFIGURACIÓN
 // =====================================================
 
-const formatoPrecio = (precio) => {
+const API_URL =
+    window.location.port === "5500"
+        ? `${window.location.protocol}//${window.location.hostname}:3000/api/productos`
+        : `${window.location.origin}/api/productos`;
+
+const BASE = new URL("../", import.meta.url);
+
+const $ = selector => document.querySelector(selector);
+
+const PRODUCTOS_POR_PAGINA = 12;
+
+const SELECTORES_FILTROS = [
+    "#category",
+    "#gender",
+    "#family",
+    "#occasion",
+    "#climate",
+    "#availability",
+    "#sort-products"
+];
+
+let perfumes = [];
+let cargando = false;
+let errorCarga = null;
+let solicitudCatalogo = null;
+let inicializado = false;
+let busquedaActual = "";
+let limiteVisible = PRODUCTOS_POR_PAGINA;
+
+// =====================================================
+// 2. FORMATO DE PRECIOS
+// =====================================================
+
+const formatoPrecio = precio => {
+
     return new Intl.NumberFormat("es-CL", {
         style: "currency",
         currency: "CLP",
         maximumFractionDigits: 0
-    }).format(precio);
+    }).format(Number(precio) || 0);
+
 };
 
 // =====================================================
-// 2. NOMBRES PARA MOSTRAR EN PANTALLA
+// 3. NOMBRES PARA MOSTRAR
 // =====================================================
 
 const nombresCategorias = {
@@ -54,123 +93,864 @@ const nombresFamilias = {
 };
 
 // =====================================================
-// 3. OBTENER FILTROS SELECCIONADOS
+// 4. NORMALIZAR TEXTO
+// =====================================================
+
+function normalizarTexto(valor) {
+
+    return String(valor ?? "")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase()
+        .trim();
+
+}
+
+// =====================================================
+// 5. NORMALIZAR LISTAS
+// =====================================================
+
+function normalizarLista(valor) {
+
+    if (Array.isArray(valor)) {
+
+        return valor
+            .map(normalizarTexto)
+            .filter(Boolean);
+
+    }
+
+    if (typeof valor === "string") {
+
+        try {
+
+            const convertido = JSON.parse(valor);
+
+            if (Array.isArray(convertido)) {
+
+                return convertido
+                    .map(normalizarTexto)
+                    .filter(Boolean);
+
+            }
+
+        } catch {
+
+            return valor
+                .split(",")
+                .map(normalizarTexto)
+                .filter(Boolean);
+
+        }
+
+    }
+
+    return [];
+
+}
+
+// =====================================================
+// 6. ESCAPAR HTML
+// =====================================================
+
+function escaparHTML(valor) {
+
+    return String(valor ?? "")
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#39;");
+
+}
+
+// =====================================================
+// 7. VALIDAR COLORES
+// =====================================================
+
+function validarColor(valor, predeterminado) {
+
+    const color = String(valor ?? "").trim();
+
+    return /^#[a-f0-9]{6}$/i.test(color)
+        ? color
+        : predeterminado;
+
+}
+
+// =====================================================
+// 8. NORMALIZAR IMAGEN
+// =====================================================
+
+function normalizarImagen(valor) {
+
+    let ruta = String(valor ?? "")
+        .trim()
+        .replaceAll("\\", "/")
+        .replace(/^\/+/, "")
+        .replace(/^frontend\//, "");
+
+    try {
+
+        ruta = decodeURIComponent(ruta);
+
+    } catch {
+
+        return "";
+
+    }
+
+    if (
+        !/^img\/[a-zA-Z0-9_./ -]+\.(jpg|jpeg|png|webp|avif|gif)$/i.test(ruta) ||
+        ruta.includes("..")
+    ) {
+
+        return "";
+
+    }
+
+    return new URL(ruta, BASE).href;
+
+}
+
+// =====================================================
+// 9. NORMALIZAR PRODUCTO
+// =====================================================
+
+function normalizarProducto(producto) {
+
+    let datosExtra = producto.datos_extra || {};
+
+    if (typeof datosExtra === "string") {
+
+        try {
+
+            datosExtra = JSON.parse(datosExtra);
+
+        } catch {
+
+            datosExtra = {};
+
+        }
+
+    }
+
+    if (
+        !datosExtra ||
+        typeof datosExtra !== "object" ||
+        Array.isArray(datosExtra)
+    ) {
+
+        datosExtra = {};
+
+    }
+
+    const stock = Number(producto.stock);
+
+    return {
+
+        ...datosExtra,
+        ...producto,
+
+        id: Number(producto.id),
+
+        nombre: String(producto.nombre || ""),
+
+        marca: String(producto.marca || ""),
+
+        categoria: normalizarTexto(
+            producto.categoria
+        ),
+
+        genero: normalizarTexto(
+            producto.genero
+        ),
+
+        familia: normalizarTexto(
+            producto.familia
+        ),
+
+        precio: Number(producto.precio),
+
+        stock:
+            Number.isSafeInteger(stock) && stock >= 0
+                ? stock
+                : 0,
+
+        imagen: normalizarImagen(
+            producto.imagen
+        ),
+
+        descripcion: String(
+            producto.descripcion || ""
+        ),
+
+        ocasion: normalizarLista(
+            producto.ocasion ?? datosExtra.ocasion
+        ),
+
+        clima: normalizarLista(
+            producto.clima ?? datosExtra.clima
+        ),
+
+        shade: validarColor(
+            producto.shade ?? datosExtra.shade,
+            "#e8e3da"
+        ),
+
+        liquid: validarColor(
+            producto.liquid ?? datosExtra.liquid,
+            "#d4af37"
+        ),
+
+        activo: Number(producto.activo) === 1
+
+    };
+
+}
+
+// =====================================================
+// 10. CARGAR PRODUCTOS DESDE SQLITE
+// =====================================================
+
+export async function cargarProductos() {
+
+    if (solicitudCatalogo) {
+
+        return solicitudCatalogo;
+
+    }
+
+    cargando = true;
+    errorCarga = null;
+
+    renderizarCatalogo();
+
+    solicitudCatalogo = (async () => {
+
+        try {
+
+            const respuesta = await fetch(API_URL, {
+
+                method: "GET",
+
+                headers: {
+                    Accept: "application/json"
+                },
+
+                cache: "no-store"
+
+            });
+
+            if (!respuesta.ok) {
+
+                throw new Error(
+                    `Error HTTP ${respuesta.status}`
+                );
+
+            }
+
+            const datos = await respuesta.json();
+
+            const lista = Array.isArray(datos)
+                ? datos
+                : Array.isArray(datos.productos)
+                    ? datos.productos
+                    : null;
+
+            if (!lista) {
+
+                throw new Error(
+                    "La API no devolvió una lista válida."
+                );
+
+            }
+
+            perfumes = lista
+
+                .filter(producto =>
+                    producto &&
+                    typeof producto === "object"
+                )
+
+                .map(normalizarProducto)
+
+                .filter(producto =>
+                    producto.activo &&
+                    Number.isSafeInteger(producto.id) &&
+                    producto.id > 0 &&
+                    Number.isSafeInteger(producto.precio) &&
+                    producto.precio > 0
+                );
+
+            console.info(
+                `Essenzia: ${perfumes.length} productos activos cargados desde SQLite.`
+            );
+
+            return perfumes;
+
+        } catch (error) {
+
+            console.error(
+                "Error cargando catálogo:",
+                error
+            );
+
+            errorCarga =
+                "No pudimos cargar los perfumes. " +
+                "Comprueba que el backend esté funcionando.";
+
+            perfumes = [];
+
+            return [];
+
+        } finally {
+
+            cargando = false;
+
+            renderizarCatalogo();
+
+        }
+
+    })();
+
+    try {
+
+        return await solicitudCatalogo;
+
+    } finally {
+
+        solicitudCatalogo = null;
+
+    }
+
+}
+
+// =====================================================
+// 11. CREAR NUEVOS CONTROLES DEL CATÁLOGO
+// =====================================================
+
+function crearControlesCatalogo() {
+
+    const filtros = $("#catalogo .filters");
+
+    const contenedor = $("#product-grid");
+
+    if (!contenedor) return;
+
+    if (filtros) {
+
+        // FILTRO DE DISPONIBILIDAD
+
+        if (!$("#availability")) {
+
+            const disponibilidad =
+                document.createElement("label");
+
+            disponibilidad.innerHTML = `
+
+                Disponibilidad
+
+                <select id="availability">
+
+                    <option value="">
+                        Todos los productos
+                    </option>
+
+                    <option value="disponible">
+                        En stock
+                    </option>
+
+                    <option value="agotado">
+                        Agotados
+                    </option>
+
+                </select>
+
+            `;
+
+            filtros.appendChild(disponibilidad);
+
+        }
+
+        // ORDENAMIENTO
+
+        if (!$("#sort-products")) {
+
+            const ordenamiento =
+                document.createElement("label");
+
+            ordenamiento.innerHTML = `
+
+                Ordenar por
+
+                <select id="sort-products">
+
+                    <option value="">
+                        Orden del catálogo
+                    </option>
+
+                    <option value="disponibles">
+                        Disponibles primero
+                    </option>
+
+                    <option value="precio-asc">
+                        Menor precio
+                    </option>
+
+                    <option value="precio-desc">
+                        Mayor precio
+                    </option>
+
+                    <option value="nombre-asc">
+                        Nombre: A - Z
+                    </option>
+
+                    <option value="nombre-desc">
+                        Nombre: Z - A
+                    </option>
+
+                </select>
+
+            `;
+
+            filtros.appendChild(ordenamiento);
+
+        }
+
+        // LIMPIAR FILTROS
+
+        if (!$("#catalog-clear")) {
+
+            const botonLimpiar =
+                document.createElement("button");
+
+            botonLimpiar.type = "button";
+
+            botonLimpiar.id = "catalog-clear";
+
+            botonLimpiar.className = "catalog-clear";
+
+            botonLimpiar.textContent = "Limpiar filtros";
+
+            filtros.appendChild(botonLimpiar);
+
+        }
+
+    }
+
+    // PAGINACIÓN PROGRESIVA
+
+    if (!$("#catalog-pagination")) {
+
+        const paginacion =
+            document.createElement("div");
+
+        paginacion.id = "catalog-pagination";
+
+        paginacion.className = "catalog-pagination";
+
+        paginacion.hidden = true;
+
+        paginacion.innerHTML = `
+
+            <p
+                id="catalog-pagination-text"
+                aria-live="polite"
+            ></p>
+
+            <div
+                class="catalog-progress"
+                aria-hidden="true"
+            >
+
+                <div
+                    id="catalog-progress-fill"
+                    class="catalog-progress-fill"
+                    style="width:0%"
+                ></div>
+
+            </div>
+
+            <button
+                type="button"
+                id="catalog-load-more"
+                class="catalog-load-more"
+            >
+
+                Ver más perfumes ↓
+
+            </button>
+
+        `;
+
+        contenedor.insertAdjacentElement(
+            "afterend",
+            paginacion
+        );
+
+    }
+
+    $("#result-count")?.setAttribute(
+        "aria-live",
+        "polite"
+    );
+
+}
+
+// =====================================================
+// 12. OBTENER FILTROS
 // =====================================================
 
 function obtenerFiltros() {
 
     return {
-        busqueda: document.querySelector("#search")
-            ?.value.trim().toLowerCase() || "",
 
-        categoria: document.querySelector("#category")
-            ?.value || "",
+        busqueda: normalizarTexto(
+            busquedaActual
+        ),
 
-        genero: document.querySelector("#gender")
-            ?.value || "",
+        categoria: normalizarTexto(
+            $("#category")?.value || ""
+        ),
 
-        familia: document.querySelector("#family")
-            ?.value || "",
+        genero: normalizarTexto(
+            $("#gender")?.value || ""
+        ),
 
-        ocasion: document.querySelector("#occasion")
-            ?.value || "",
+        familia: normalizarTexto(
+            $("#family")?.value || ""
+        ),
 
-        clima: document.querySelector("#climate")
-            ?.value || ""
+        ocasion: normalizarTexto(
+            $("#occasion")?.value || ""
+        ),
+
+        clima: normalizarTexto(
+            $("#climate")?.value || ""
+        ),
+
+        disponibilidad:
+            $("#availability")?.value || "",
+
+        orden:
+            $("#sort-products")?.value || ""
+
     };
+
 }
 
 // =====================================================
-// 4. FILTRAR PERFUMES
+// 13. FILTRAR PERFUMES
 // =====================================================
 
 function filtrarPerfumes(filtros) {
 
-    return perfumes.filter((perfume) => {
+    const palabras = filtros.busqueda
+        .split(/\s+/)
+        .filter(Boolean);
 
-        // Buscar por nombre o marca
-        const textoBusqueda = (
-            perfume.nombre + " " + perfume.marca
-        ).toLowerCase();
+    return perfumes.filter(perfume => {
+
+        const textoBusqueda = normalizarTexto(
+
+            [
+
+                perfume.nombre,
+
+                perfume.marca,
+
+                perfume.categoria,
+
+                perfume.genero,
+
+                perfume.familia,
+
+                perfume.descripcion,
+
+                nombresCategorias[perfume.categoria],
+
+                nombresFamilias[perfume.familia],
+
+                ...perfume.ocasion,
+
+                ...perfume.clima,
+
+                ...normalizarLista(
+                    perfume.notas?.salida
+                ),
+
+                ...normalizarLista(
+                    perfume.notas?.corazon
+                ),
+
+                ...normalizarLista(
+                    perfume.notas?.fondo
+                )
+
+            ].join(" ")
+
+        );
 
         const coincideBusqueda =
-            !filtros.busqueda ||
-            textoBusqueda.includes(filtros.busqueda);
 
-        // Categoría: Diseñador, Árabe o Nicho
+            palabras.every(palabra =>
+                textoBusqueda.includes(palabra)
+            );
+
         const coincideCategoria =
+
             !filtros.categoria ||
             perfume.categoria === filtros.categoria;
 
-        // Género
         const coincideGenero =
+
             !filtros.genero ||
             perfume.genero === filtros.genero;
 
-        // Familia olfativa
         const coincideFamilia =
+
             !filtros.familia ||
             perfume.familia === filtros.familia;
 
-        // Ocasión
         const coincideOcasion =
+
             !filtros.ocasion ||
             perfume.ocasion.includes(filtros.ocasion);
 
-        // Clima
         const coincideClima =
+
             !filtros.clima ||
             perfume.clima.includes(filtros.clima);
 
-        // Todas las condiciones deben cumplirse
+        const coincideDisponibilidad =
+
+            !filtros.disponibilidad ||
+
+            (
+                filtros.disponibilidad === "disponible" &&
+                perfume.stock > 0
+            ) ||
+
+            (
+                filtros.disponibilidad === "agotado" &&
+                perfume.stock === 0
+            );
+
         return (
+
             coincideBusqueda &&
             coincideCategoria &&
             coincideGenero &&
             coincideFamilia &&
             coincideOcasion &&
-            coincideClima
+            coincideClima &&
+            coincideDisponibilidad
+
         );
+
     });
+
 }
 
 // =====================================================
-// 5. CREAR TARJETA DE PERFUME
+// 14. ORDENAR PERFUMES
 // =====================================================
 
+function ordenarPerfumes(productos, orden) {
+
+    const resultados = [...productos];
+
+    switch (orden) {
+
+        case "precio-asc":
+
+            resultados.sort(
+                (a, b) => a.precio - b.precio
+            );
+
+            break;
+
+        case "precio-desc":
+
+            resultados.sort(
+                (a, b) => b.precio - a.precio
+            );
+
+            break;
+
+        case "nombre-asc":
+
+            resultados.sort(
+                (a, b) => a.nombre.localeCompare(
+                    b.nombre,
+                    "es",
+                    { sensitivity: "base" }
+                )
+            );
+
+            break;
+
+        case "nombre-desc":
+
+            resultados.sort(
+                (a, b) => b.nombre.localeCompare(
+                    a.nombre,
+                    "es",
+                    { sensitivity: "base" }
+                )
+            );
+
+            break;
+
+        case "disponibles":
+
+            resultados.sort(
+                (a, b) =>
+                    Number(b.stock > 0) -
+                    Number(a.stock > 0)
+            );
+
+            break;
+
+        default:
+
+            resultados.sort(
+                (a, b) => a.id - b.id
+            );
+
+            break;
+
+    }
+
+    return resultados;
+
+}
+
+// =====================================================
+// 15. ESTADO DE STOCK
+// =====================================================
+
+function obtenerEstadoStock(stock) {
+
+    if (stock <= 0) {
+
+        return {
+
+            texto: "Producto agotado",
+
+            clase: "stock-agotado",
+
+            disponible: false
+
+        };
+
+    }
+
+    if (stock <= 5) {
+
+        return {
+
+            texto:
+                stock === 1
+                    ? "Última unidad disponible"
+                    : `Últimas ${stock} unidades disponibles`,
+
+            clase: "stock-bajo",
+
+            disponible: true
+
+        };
+
+    }
+
+    return {
+
+        texto: "Disponible",
+
+        clase: "stock-disponible",
+
+        disponible: true
+
+    };
+
+}
+
+// =====================================================
+// 16. CREAR TARJETA DE PERFUME
+// =====================================================
 
 function crearTarjeta(perfume) {
 
     const categoria =
-        nombresCategorias[perfume.categoria] || perfume.categoria;
+        nombresCategorias[perfume.categoria] ||
+        perfume.categoria;
 
     const genero =
-        nombresGeneros[perfume.genero] || perfume.genero;
+        nombresGeneros[perfume.genero] ||
+        perfume.genero;
 
     const familia =
-        nombresFamilias[perfume.familia] || perfume.familia;
+        nombresFamilias[perfume.familia] ||
+        perfume.familia;
+
+    const estadoStock =
+        obtenerEstadoStock(perfume.stock);
+
+    const imagen = escaparHTML(perfume.imagen);
+
+    const nombre = escaparHTML(perfume.nombre);
+
+    const marca = escaparHTML(perfume.marca);
+
+    const enlaceDetalle = escaparHTML(
+
+        new URL(
+            `pages/catalogo/detalle.html?id=${perfume.id}`,
+            BASE
+        ).href
+
+    );
 
     return `
+
         <article class="product-card">
 
             <div
                 class="product-art"
-                style="--shade:${perfume.shade}; --liquid:${perfume.liquid};"
+                style="
+                    --shade:${perfume.shade};
+                    --liquid:${perfume.liquid};
+                "
             >
+
                 <span class="product-badge">
-                    ${categoria}
+
+                    ${escaparHTML(categoria)}
+
                 </span>
 
-                <img
-                    class="product-image"
-                    src="${perfume.imagen}"
-                    alt="${perfume.marca} ${perfume.nombre}"
-                    loading="lazy"
-                    onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
+                ${crearBotonFavorito(perfume.id)}
+
+                ${imagen ? `
+
+                    <img
+                        class="product-image"
+                        src="${imagen}"
+                        alt="${marca} ${nombre}"
+                        loading="lazy"
+                        decoding="async"
+                    >
+
+                ` : ""}
+
+                <div
+                    class="mini-bottle"
+                    style="display:${imagen ? "none" : "flex"};"
                 >
 
-                <div class="mini-bottle" style="display:none;">
                     <span>ESSENZIA</span>
+
                 </div>
 
             </div>
@@ -178,36 +958,62 @@ function crearTarjeta(perfume) {
             <div class="product-info">
 
                 <small class="product-family">
-                    ${familia.toUpperCase()} · ${genero.toUpperCase()}
+
+                    ${escaparHTML(familia.toUpperCase())}
+
+                    ·
+
+                    ${escaparHTML(genero.toUpperCase())}
+
                 </small>
 
                 <p class="product-brand">
-                    ${perfume.marca}
+
+                    ${marca}
+
                 </p>
 
                 <h3 class="product-name">
-                    ${perfume.nombre}
+
+                    ${nombre}
+
                 </h3>
 
                 <p class="product-price">
+
                     ${formatoPrecio(perfume.precio)}
+
+                </p>
+
+                <p class="product-stock ${estadoStock.clase}">
+
+                    ${escaparHTML(estadoStock.texto)}
+
                 </p>
 
                 <div class="product-actions">
 
                     <a
                         class="product-details"
-                        href="./pages/catalogo/detalle.html?id=${perfume.id}"
+                        href="${enlaceDetalle}"
                     >
+
                         Ver detalles
+
                     </a>
 
                     <button
                         type="button"
                         class="product-add"
                         data-add="${perfume.id}"
+                        ${estadoStock.disponible ? "" : "disabled"}
                     >
-                        Agregar al carrito +
+
+                        ${estadoStock.disponible
+                            ? "Agregar al carrito +"
+                            : "Agotado"
+                        }
+
                     </button>
 
                 </div>
@@ -215,125 +1021,842 @@ function crearTarjeta(perfume) {
             </div>
 
         </article>
+
     `;
+
 }
 
+// =====================================================
+// 17. ACTUALIZAR PAGINACIÓN
+// =====================================================
+
+function actualizarPaginacion(total, visibles) {
+
+    const paginacion = $("#catalog-pagination");
+
+    const texto = $("#catalog-pagination-text");
+
+    const progreso = $("#catalog-progress-fill");
+
+    const boton = $("#catalog-load-more");
+
+    if (!paginacion) return;
+
+    if (total <= 0) {
+
+        paginacion.hidden = true;
+
+        return;
+
+    }
+
+    paginacion.hidden = false;
+
+    if (texto) {
+
+        texto.textContent =
+            `Mostrando ${visibles} de ${total} perfumes`;
+
+    }
+
+    if (progreso) {
+
+        const porcentaje =
+            Math.min(100, (visibles / total) * 100);
+
+        progreso.style.width = `${porcentaje}%`;
+
+    }
+
+    if (boton) {
+
+        boton.hidden = visibles >= total;
+
+        boton.disabled = visibles >= total;
+
+    }
+
+}
 
 // =====================================================
-// 6. RENDERIZAR CATÁLOGO
+// 18. CONFIGURAR IMÁGENES ALTERNATIVAS
+// =====================================================
+
+function configurarImagenes(contenedor) {
+
+    contenedor
+
+        .querySelectorAll(".product-image")
+
+        .forEach(imagen => {
+
+            if (imagen.dataset.fallbackReady) {
+
+                return;
+
+            }
+
+            imagen.dataset.fallbackReady = "true";
+
+            const mostrarAlternativa = () => {
+
+                imagen.style.display = "none";
+
+                const alternativa = imagen
+                    .closest(".product-art")
+                    ?.querySelector(".mini-bottle");
+
+                if (alternativa) {
+
+                    alternativa.style.display = "flex";
+
+                }
+
+            };
+
+            imagen.addEventListener(
+                "error",
+                mostrarAlternativa,
+                { once: true }
+            );
+
+            if (
+                imagen.complete &&
+                imagen.naturalWidth === 0
+            ) {
+
+                mostrarAlternativa();
+
+            }
+
+        });
+
+}
+
+// =====================================================
+// 19. RENDERIZAR CATÁLOGO
 // =====================================================
 
 export function renderizarCatalogo() {
 
-    const contenedor =
-        document.querySelector("#product-grid");
+    const contenedor = $("#product-grid");
 
-    const contador =
-        document.querySelector("#result-count");
+    const contador = $("#result-count");
 
-    // Evitar errores si no existe el contenedor
-    if (!contenedor) {
-        console.warn(
-            "Essenzia: No se encontró #product-grid"
-        );
+    if (!contenedor) return;
+
+    // ESTADO DE CARGA
+
+    if (cargando) {
+
+        contenedor.innerHTML = `
+
+            <div class="sin-resultados">
+
+                <h3>Cargando perfumes...</h3>
+
+                <p>
+                    Estamos preparando nuestra colección.
+                </p>
+
+            </div>
+
+        `;
+
+        if (contador) {
+
+            contador.textContent = "Cargando...";
+
+        }
+
+        actualizarPaginacion(0, 0);
+
         return;
+
     }
 
-    // Obtener filtros actuales
+    // ESTADO DE ERROR
+
+    if (errorCarga) {
+
+        contenedor.innerHTML = `
+
+            <div class="sin-resultados">
+
+                <h3>
+                    No se pudo cargar el catálogo
+                </h3>
+
+                <p>
+                    ${escaparHTML(errorCarga)}
+                </p>
+
+                <button
+                    type="button"
+                    id="reintentar-catalogo"
+                    class="product-add"
+                >
+
+                    Reintentar
+
+                </button>
+
+            </div>
+
+        `;
+
+        if (contador) {
+
+            contador.textContent =
+                "Catálogo no disponible";
+
+        }
+
+        actualizarPaginacion(0, 0);
+
+        return;
+
+    }
+
+    // FILTRAR Y ORDENAR
+
     const filtros = obtenerFiltros();
 
-    // Aplicar filtros
-    const resultados = filtrarPerfumes(filtros);
+    const resultados = ordenarPerfumes(
 
-    // Actualizar contador
+        filtrarPerfumes(filtros),
+
+        filtros.orden
+
+    );
+
+    const visibles = resultados.slice(
+        0,
+        limiteVisible
+    );
+
+    // CONTADOR
+
     if (contador) {
+
         contador.textContent =
-            `${resultados.length} de ${perfumes.length} perfumes`;
+            `${resultados.length} de ${perfumes.length} perfumes encontrados`;
+
     }
 
-    // Sin resultados
+    // SIN RESULTADOS
+
     if (resultados.length === 0) {
 
         contenedor.innerHTML = `
+
             <div class="sin-resultados">
 
                 <h3>No encontramos perfumes</h3>
 
                 <p>
+
                     Prueba cambiando los filtros
                     o buscando otra fragancia.
+
                 </p>
 
+                <button
+                    type="button"
+                    class="product-add"
+                    id="limpiar-filtros-catalogo"
+                >
+
+                    Ver todos los perfumes
+
+                </button>
+
             </div>
+
         `;
 
+        actualizarPaginacion(0, 0);
+
         return;
+
     }
 
-    // Mostrar productos
-    contenedor.innerHTML =
-        resultados.map(crearTarjeta).join("");
+    // MOSTRAR PRODUCTOS
+
+    contenedor.innerHTML = visibles
+
+        .map(crearTarjeta)
+
+        .join("");
+
+    configurarImagenes(contenedor);
+
+    actualizarPaginacion(
+        resultados.length,
+        visibles.length
+    );
+
 }
 
 // =====================================================
-// 7. INICIALIZAR FILTROS
+// 20. CARGAR MÁS PERFUMES
 // =====================================================
 
-export function iniciarCatalogo() {
+function cargarMasPerfumes() {
 
-    const selectores = [
-        "#search",
-        "#category",
-        "#gender",
-        "#family",
-        "#occasion",
-        "#climate"
-    ];
+    if (cargando || errorCarga) return;
 
-    // Escuchar cambios en búsqueda y filtros
-    selectores.forEach((selector) => {
+    const contenedor = $("#product-grid");
 
-        const elemento =
-            document.querySelector(selector);
+    if (!contenedor) return;
 
-        if (elemento) {
+    const filtros = obtenerFiltros();
 
-            elemento.addEventListener(
-                "input",
-                renderizarCatalogo
-            );
+    const resultados = ordenarPerfumes(
+        filtrarPerfumes(filtros),
+        filtros.orden
+    );
 
-        }
+    const cantidadAnterior =
+        Math.min(limiteVisible, resultados.length);
+
+    if (cantidadAnterior >= resultados.length) {
+
+        return;
+
+    }
+
+    limiteVisible += PRODUCTOS_POR_PAGINA;
+
+    const nuevosProductos = resultados.slice(
+        cantidadAnterior,
+        limiteVisible
+    );
+
+    contenedor.insertAdjacentHTML(
+
+        "beforeend",
+
+        nuevosProductos
+            .map(crearTarjeta)
+            .join("")
+
+    );
+
+    configurarImagenes(contenedor);
+
+    actualizarPaginacion(
+
+        resultados.length,
+
+        Math.min(
+            limiteVisible,
+            resultados.length
+        )
+
+    );
+
+}
+
+// =====================================================
+// 21. DESPLAZARSE AL CATÁLOGO
+// =====================================================
+
+function irAlCatalogo() {
+
+    const catalogo =
+        $("#catalogo") ||
+        $("#product-grid");
+
+    if (!catalogo) return;
+
+    const reducirMovimiento = window.matchMedia(
+        "(prefers-reduced-motion: reduce)"
+    ).matches;
+
+    catalogo.scrollIntoView({
+
+        behavior:
+            reducirMovimiento
+                ? "instant"
+                : "smooth",
+
+        block: "start"
+
     });
 
-    // =================================================
-    // 8. FILTRAR DESDE LAS CATEGORÍAS DE LA HOME
-    // =================================================
+}
 
-    document.querySelectorAll("[data-category]")
-        .forEach((enlace) => {
+// =====================================================
+// 22. RESTABLECER PAGINACIÓN
+// =====================================================
 
-            enlace.addEventListener("click", () => {
+function aplicarFiltros() {
 
-                const generoSeleccionado =
-                    enlace.dataset.category;
-
-                const filtroGenero =
-                    document.querySelector("#gender");
-
-                if (filtroGenero) {
-
-                    filtroGenero.value =
-                        generoSeleccionado;
-
-                    renderizarCatalogo();
-                }
-            });
-        });
-
-    // =================================================
-    // 9. MOSTRAR CATÁLOGO INICIAL
-    // =================================================
+    limiteVisible = PRODUCTOS_POR_PAGINA;
 
     renderizarCatalogo();
+
+}
+
+// =====================================================
+// 23. ACTUALIZAR BUSCADOR
+// =====================================================
+
+function actualizarBuscador(valor) {
+
+    busquedaActual = String(valor ?? "");
+
+    aplicarFiltros();
+
+}
+
+// =====================================================
+// 24. LIMPIAR FILTROS
+// =====================================================
+
+function limpiarFiltros(renderizar = true) {
+
+    busquedaActual = "";
+
+    limiteVisible = PRODUCTOS_POR_PAGINA;
+
+    const selectores = [
+
+        "#search",
+
+        "#ez-search-input",
+
+        ...SELECTORES_FILTROS
+
+    ];
+
+    selectores.forEach(selector => {
+
+        const elemento = $(selector);
+
+        if (
+            elemento instanceof HTMLInputElement ||
+            elemento instanceof HTMLSelectElement
+        ) {
+
+            elemento.value = "";
+
+        }
+
+    });
+
+    if (renderizar) {
+
+        renderizarCatalogo();
+
+    }
+
+}
+
+// =====================================================
+// 25. FILTRAR POR GÉNERO
+// =====================================================
+
+function seleccionarGenero(genero) {
+
+    const valor = normalizarTexto(genero);
+
+    const generosPermitidos = [
+
+        "",
+
+        "hombre",
+
+        "mujer",
+
+        "unisex"
+
+    ];
+
+    if (!generosPermitidos.includes(valor)) {
+
+        return false;
+
+    }
+
+    const filtroGenero = $("#gender");
+
+    if (!filtroGenero) {
+
+        return false;
+
+    }
+
+    limpiarFiltros(false);
+
+    filtroGenero.value = valor;
+
+    aplicarFiltros();
+
+    return true;
+
+}
+
+// =====================================================
+// 26. PROCESAR PARÁMETROS DE LA URL
+// =====================================================
+
+function procesarFiltrosURL() {
+
+    const parametros = new URLSearchParams(
+        window.location.search
+    );
+
+    // OBTENER GÉNERO
+
+    const genero =
+        parametros.get("genero") ??
+        parametros.get("gender");
+
+    // OBTENER TIPO DE PERFUME
+
+    const categoria =
+        parametros.get("categoria") ??
+        parametros.get("category");
+
+    // OBTENER BÚSQUEDA
+
+    const busqueda =
+        parametros.get("buscar") ??
+        parametros.get("search") ??
+        parametros.get("q");
+
+    // APLICAR GÉNERO
+
+    if (genero !== null) {
+
+        seleccionarGenero(genero);
+
+    }
+
+    // APLICAR TIPO DE PERFUME
+
+    if (categoria !== null) {
+
+        const valor = normalizarTexto(categoria);
+
+        const categoriasPermitidas = [
+            "",
+            "disenador",
+            "arabe",
+            "nicho"
+        ];
+
+        const filtroCategoria = $("#category");
+
+        if (
+            filtroCategoria &&
+            categoriasPermitidas.includes(valor)
+        ) {
+
+            filtroCategoria.value = valor;
+
+        }
+
+    }
+
+    // APLICAR BÚSQUEDA
+
+    if (busqueda !== null) {
+
+        busquedaActual = busqueda.trim();
+
+        const buscador =
+            $("#ez-search-input") ||
+            $("#search");
+
+        if (buscador instanceof HTMLInputElement) {
+
+            buscador.value = busquedaActual;
+
+        }
+
+    }
+
+    limiteVisible = PRODUCTOS_POR_PAGINA;
+
+    renderizarCatalogo();
+
+}
+
+// =====================================================
+// 27. CONFIGURAR EVENTOS
+// =====================================================
+
+function configurarFiltros() {
+
+    // BUSCADOR
+
+    document.addEventListener(
+
+        "input",
+
+        evento => {
+
+            const elemento = evento.target;
+
+            if (!(elemento instanceof Element)) {
+
+                return;
+
+            }
+
+            if (
+                elemento.matches(
+                    "#search, #ez-search-input"
+                )
+            ) {
+
+                actualizarBuscador(elemento.value);
+
+            }
+
+        }
+
+    );
+
+    // FILTROS Y ORDENAMIENTO
+
+    document.addEventListener(
+
+        "change",
+
+        evento => {
+
+            const elemento = evento.target;
+
+            if (!(elemento instanceof Element)) {
+
+                return;
+
+            }
+
+            if (
+                elemento.matches(
+                    SELECTORES_FILTROS.join(", ")
+                )
+            ) {
+
+                aplicarFiltros();
+
+            }
+
+        }
+
+    );
+
+    // ENTER EN EL BUSCADOR
+
+    document.addEventListener(
+
+        "keydown",
+
+        evento => {
+
+            const elemento = evento.target;
+
+            if (!(elemento instanceof Element)) {
+
+                return;
+
+            }
+
+            if (
+
+                evento.key === "Enter" &&
+
+                !evento.defaultPrevented &&
+
+                elemento.matches(
+                    "#search, #ez-search-input"
+                )
+
+            ) {
+
+                evento.preventDefault();
+
+                actualizarBuscador(elemento.value);
+
+                irAlCatalogo();
+
+            }
+
+        }
+
+    );
+
+    // BOTONES Y CATEGORÍAS
+
+    document.addEventListener(
+
+        "click",
+
+        evento => {
+
+            if (!(evento.target instanceof Element)) {
+
+                return;
+
+            }
+
+            // CARGAR MÁS PRODUCTOS
+
+            if (
+                evento.target.closest(
+                    "#catalog-load-more"
+                )
+            ) {
+
+                evento.preventDefault();
+
+                cargarMasPerfumes();
+
+                return;
+
+            }
+
+            // REINTENTAR CARGA
+
+            if (
+                evento.target.closest(
+                    "#reintentar-catalogo"
+                )
+            ) {
+
+                evento.preventDefault();
+
+                cargarProductos();
+
+                return;
+
+            }
+
+            // LIMPIAR FILTROS
+
+            if (
+                evento.target.closest(
+                    "#catalog-clear, #limpiar-filtros-catalogo"
+                )
+            ) {
+
+                evento.preventDefault();
+
+                limpiarFiltros();
+
+                return;
+
+            }
+
+            // NAVEGACIÓN POR CATEGORÍAS
+
+            const enlace = evento.target.closest(
+                "[data-category], [data-gender]"
+            );
+
+            if (!enlace) return;
+
+            const genero =
+
+                enlace.dataset.gender ??
+                enlace.dataset.category;
+
+            if (genero === undefined) return;
+
+            const aplicado =
+                seleccionarGenero(genero);
+
+            if (!aplicado) return;
+
+            evento.preventDefault();
+
+            irAlCatalogo();
+
+        }
+
+    );
+
+}
+
+// =====================================================
+// 28. ACTUALIZAR CATÁLOGO AL REGRESAR
+// =====================================================
+
+function configurarActualizacion() {
+
+    window.addEventListener(
+
+        "pageshow",
+
+        evento => {
+
+            if (evento.persisted) {
+
+                cargarProductos();
+
+            }
+
+        }
+
+    );
+
+    window.addEventListener(
+
+        "popstate",
+
+        () => {
+
+            limpiarFiltros(false);
+
+            procesarFiltrosURL();
+
+            renderizarCatalogo();
+
+        }
+
+    );
+
+}
+
+// =====================================================
+// 29. INICIALIZAR CATÁLOGO
+// =====================================================
+
+export async function iniciarCatalogo() {
+
+    const contenedor = $("#product-grid");
+
+    if (!contenedor) return;
+
+    if (inicializado) {
+
+        return cargarProductos();
+
+    }
+
+    inicializado = true;
+
+    crearControlesCatalogo();
+
+    configurarFiltros();
+
+    configurarActualizacion();
+
+    procesarFiltrosURL();
+
+    await cargarProductos();
+
+    await iniciarFavoritos();
+
+    console.info(
+
+        "Essenzia: catálogo premium inicializado correctamente."
+
+    );
+
 }

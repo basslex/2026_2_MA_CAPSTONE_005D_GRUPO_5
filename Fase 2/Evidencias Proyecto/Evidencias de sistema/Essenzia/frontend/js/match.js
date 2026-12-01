@@ -7,7 +7,12 @@
    Compatible con match.html, match.css y perfumes.js
 ========================================================== */
 
-import { perfumes } from "./data/perfumes.js";
+import {
+    obtenerProductos,
+    formatearPrecio
+} from "./productos-api.js";
+
+let perfumes = [];
 
 /* ==========================================================
    1. CONFIGURACIÓN GENERAL
@@ -15,12 +20,16 @@ import { perfumes } from "./data/perfumes.js";
 
 const $ = (selector) => document.querySelector(selector);
 
-const formatoPrecio = (precio) =>
-    new Intl.NumberFormat("es-CL", {
-        style: "currency",
-        currency: "CLP",
-        maximumFractionDigits: 0
-    }).format(precio);
+const formatoPrecio = formatearPrecio;
+
+function escaparHTML(valor) {
+    return String(valor ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+}
 
 const nombresCategorias = {
     disenador: "Diseñador",
@@ -610,10 +619,10 @@ function generarDescripcion(perfume) {
    10. MOSTRAR RESULTADOS
 ========================================================== */
 
+
 function mostrarResultados() {
 
     const contenedor = $("#match-app");
-
     const tarjeta = $("#match-card");
 
     if (!contenedor) return;
@@ -650,6 +659,28 @@ function mostrarResultados() {
                 ? "✦ TU MEJOR MATCH"
                 : `RECOMENDACIÓN ${indice + 1}`;
 
+            // DISPONIBILIDAD ACTUALIZADA
+
+            const stock = Number(perfume.stock);
+
+            const disponible =
+                Number.isSafeInteger(stock) && stock > 0;
+
+            const stockBajo =
+                disponible && stock <= 5;
+
+            const textoStock = !disponible
+                ? "Actualmente agotado"
+                : stockBajo
+                    ? `Últimas ${stock} unidades`
+                    : "Disponible en stock";
+
+            const colorStock = !disponible
+                ? "#b91c1c"
+                : stockBajo
+                    ? "#a16207"
+                    : "#166534";
+
             return `
                 <article class="match-result-card">
 
@@ -663,12 +694,11 @@ function mostrarResultados() {
                             imagen
                                 ? `
                                     <img
-                                        src="${imagen}"
-                                        alt="${perfume.marca} ${perfume.nombre}"
+                                        src="${escaparHTML(imagen)}"
+                                        alt="${escaparHTML(perfume.marca)} ${escaparHTML(perfume.nombre)}"
                                         loading="lazy"
-                                        onerror="this.style.display='none'"
                                     >
-                                `
+                                  `
                                 : ""
                         }
 
@@ -677,14 +707,19 @@ function mostrarResultados() {
                     <div class="match-result-info">
 
                         <span class="match-result-category">
-                            ${categoria} · ${familia}
+                            ${escaparHTML(categoria)} ·
+                            ${escaparHTML(familia)}
                         </span>
 
                         <p class="match-result-brand">
-                            ${perfume.marca}
+                            ${escaparHTML(perfume.marca)}
                         </p>
 
-                        <h3>${perfume.nombre}</h3>
+                        <h3>
+                            ${escaparHTML(perfume.nombre)}
+                        </h3>
+
+                        <!-- AFINIDAD -->
 
                         <div class="match-score">
 
@@ -697,22 +732,44 @@ function mostrarResultados() {
                         </div>
 
                         <div class="match-score-bar">
+
                             <div
                                 style="width: ${perfume.compatibilidad}%"
                             ></div>
+
                         </div>
 
+                        <!-- JUSTIFICACIÓN -->
+
                         <p class="match-result-reason">
-                            ${generarDescripcion(perfume)}
+                            ${escaparHTML(generarDescripcion(perfume))}
                         </p>
+
+                        <!-- PRECIO ACTUALIZADO -->
 
                         <p class="match-result-price">
                             ${formatoPrecio(perfume.precio)}
                         </p>
 
+                        <!-- DISPONIBILIDAD -->
+
+                        <p
+                            class="match-result-stock"
+                            style="
+                                color: ${colorStock};
+                                font-size: 13px;
+                                font-weight: 600;
+                                margin: 0 0 15px;
+                            "
+                        >
+                            ${textoStock}
+                        </p>
+
+                        <!-- ENLACE AL PRODUCTO -->
+
                         <a
                             class="match-result-button"
-                            href="../catalogo/detalle.html?id=${perfume.id}"
+                            href="../catalogo/detalle.html?id=${encodeURIComponent(perfume.id)}"
                         >
                             Ver perfume →
                         </a>
@@ -724,7 +781,8 @@ function mostrarResultados() {
 
         }).join("");
 
-    const hayResultados = resultadosActuales.length > 0;
+    const hayResultados =
+        resultadosActuales.length > 0;
 
     const mensajeResultados = hayResultados
         ? `
@@ -804,11 +862,12 @@ function mostrarResultados() {
     );
 }
 
+
 /* ==========================================================
    11. REINICIAR CUESTIONARIO
 ========================================================== */
 
-function reiniciarMatch() {
+async function reiniciarMatch() {
 
     preguntaActual = 0;
 
@@ -822,7 +881,7 @@ function reiniciarMatch() {
         tarjeta.removeAttribute("style");
     }
 
-    mostrarPregunta();
+    await iniciarMatch();
 
     tarjeta?.scrollIntoView({
         behavior: "smooth",
@@ -834,7 +893,8 @@ function reiniciarMatch() {
    12. INICIALIZAR ESSENZIA MATCH
 ========================================================== */
 
-function iniciarMatch() {
+
+async function iniciarMatch() {
 
     const contenedor = $("#match-app");
 
@@ -847,20 +907,7 @@ function iniciarMatch() {
         return;
     }
 
-    if (
-        !Array.isArray(perfumes) ||
-        perfumes.length === 0
-    ) {
-
-        console.error(
-            "Essenzia Match: No hay perfumes disponibles."
-        );
-
-        return;
-    }
-
-    // Eliminar indicadores duplicados del HTML,
-    // si existen de versiones anteriores.
+    // Eliminar indicadores duplicados del HTML.
 
     const progresoAnterior = document.querySelector(
         "#match-card > .match-step-top"
@@ -875,12 +922,8 @@ function iniciarMatch() {
     );
 
     progresoAnterior?.remove();
-
     barraAnterior?.remove();
-
     botonesAnteriores?.remove();
-
-    // Ocultar resultados estáticos anteriores.
 
     const resultadosHTML = $("#match-results");
 
@@ -888,13 +931,107 @@ function iniciarMatch() {
         resultadosHTML.hidden = true;
     }
 
-    // Mostrar primera pregunta.
+    // Mostrar estado de carga.
 
-    mostrarPregunta();
+    contenedor.innerHTML = `
+        <div style="text-align: center; padding: 35px 15px;">
 
-    console.log(
-        "Essenzia Match inicializado correctamente."
-    );
+            <span class="eyebrow">
+                ESSENZIA MATCH
+            </span>
+
+            <h2>Cargando fragancias...</h2>
+
+            <p>
+                Estamos consultando nuestro catálogo
+                actualizado para encontrar tu perfume ideal.
+            </p>
+
+        </div>
+    `;
+
+    try {
+
+        // CONSULTAR CATÁLOGO DESDE SQLITE
+
+        perfumes = await obtenerProductos();
+
+        if (perfumes.length === 0) {
+
+            contenedor.innerHTML = `
+                <div style="text-align: center; padding: 30px;">
+
+                    <h2>Catálogo temporalmente vacío</h2>
+
+                    <p>
+                        No hay fragancias activas
+                        para recomendar en este momento.
+                    </p>
+
+                    <button
+                        type="button"
+                        class="match-btn match-btn-primary"
+                        id="match-retry"
+                    >
+                        Volver a consultar
+                    </button>
+
+                </div>
+            `;
+
+            $("#match-retry")?.addEventListener(
+                "click",
+                iniciarMatch
+            );
+
+            return;
+        }
+
+        mostrarPregunta();
+
+        console.info(
+            "Essenzia Match: catálogo actualizado desde SQLite.",
+            {
+                productos: perfumes.length,
+                disponibles: perfumes.filter(
+                    producto => producto.stock > 0
+                ).length
+            }
+        );
+
+    } catch (error) {
+
+        console.error(
+            "Essenzia Match: Error cargando catálogo.",
+            error
+        );
+
+        contenedor.innerHTML = `
+            <div style="text-align: center; padding: 30px;">
+
+                <h2>No pudimos cargar las fragancias</h2>
+
+                <p>
+                    No fue posible consultar el catálogo.
+                    Inténtalo nuevamente.
+                </p>
+
+                <button
+                    type="button"
+                    class="match-btn match-btn-primary"
+                    id="match-retry"
+                >
+                    Reintentar
+                </button>
+
+            </div>
+        `;
+
+        $("#match-retry")?.addEventListener(
+            "click",
+            iniciarMatch
+        );
+    }
 }
 
 /* ==========================================================

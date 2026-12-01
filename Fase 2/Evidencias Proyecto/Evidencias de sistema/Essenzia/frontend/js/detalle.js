@@ -12,7 +12,15 @@
    - Barra de progreso
 ========================================== */
 
-import { perfumes } from "./data/perfumes.js";
+import {
+    obtenerProductoPorId,
+    formatearPrecio
+} from "./productos-api.js";
+
+import {
+    crearBotonFavorito,
+    iniciarFavoritos
+} from "./favoritos.js";
 
 /* ==========================================
    CONFIGURACIÓN GENERAL
@@ -20,13 +28,7 @@ import { perfumes } from "./data/perfumes.js";
 
 const $ = (selector) => document.querySelector(selector);
 
-const formatoPrecio = (precio) => {
-    return new Intl.NumberFormat("es-CL", {
-        style: "currency",
-        currency: "CLP",
-        maximumFractionDigits: 0
-    }).format(precio);
-};
+const formatoPrecio = formatearPrecio;
 
 const categorias = {
     disenador: "Diseñador",
@@ -72,12 +74,11 @@ const parametros = new URLSearchParams(
 
 const id = Number(parametros.get("id"));
 
-const perfume = perfumes.find(
-    (producto) => producto.id === id
-);
+let perfume = null;
 
 const contenedor = $("#product-detail");
 
+const MAX_UNIDADES = 20;
 /* ==========================================
    CONFIGURACIÓN DE LA EXPERIENCIA
 
@@ -134,6 +135,14 @@ let nivelSeleccionado = "salida";
 /* ==========================================
    FUNCIONES AUXILIARES
 ========================================== */
+function escaparHTML(valor) {
+    return String(valor ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+}
 
 function obtenerTexto(diccionario, clave) {
     return diccionario[clave] || clave || "No especificado";
@@ -164,6 +173,7 @@ function obtenerNotas(nivel) {
    MOSTRAR DETALLE DEL PERFUME
 ========================================== */
 
+
 function mostrarDetalle() {
 
     if (!contenedor) {
@@ -177,7 +187,6 @@ function mostrarDetalle() {
 
         contenedor.innerHTML = `
             <div class="sin-resultados">
-
                 <h2>Perfume no encontrado</h2>
 
                 <p>
@@ -190,15 +199,13 @@ function mostrarDetalle() {
                 >
                     Volver al catálogo
                 </a>
-
             </div>
         `;
 
         return;
     }
 
-    document.title =
-        `${perfume.nombre} | Essenzia`;
+    document.title = `${perfume.nombre} | Essenzia`;
 
     const categoria = obtenerTexto(
         categorias,
@@ -215,15 +222,30 @@ function mostrarDetalle() {
         perfume.familia
     );
 
+    const stock = Number(perfume.stock);
+
+    const disponible =
+        Number.isSafeInteger(stock) && stock > 0;
+
+    const descripcion =
+        perfume.descripcion?.trim() ||
+        `Descubre una fragancia de la familia
+        ${familia.toLowerCase()},
+        seleccionada por Essenzia para acompañarte
+        en distintas ocasiones. Explora sus notas
+        olfativas y encuentra el aroma que mejor
+        conecta contigo.`;
+
     contenedor.innerHTML = `
         <div class="detail-layout">
 
             <!-- IMAGEN DEL PERFUME -->
             <div class="detail-photo">
+            ${crearBotonFavorito(perfume.id)}
 
                 <img
-                    src="../../${perfume.imagen}"
-                    alt="${perfume.marca} ${perfume.nombre}"
+                    src="../../${escaparHTML(perfume.imagen)}"
+                    alt="${escaparHTML(perfume.marca)} ${escaparHTML(perfume.nombre)}"
                     id="detail-image"
                 >
 
@@ -233,28 +255,49 @@ function mostrarDetalle() {
             <div class="detail-info">
 
                 <span class="detail-category">
-                    ${categoria}
+                    ${escaparHTML(categoria)}
                 </span>
 
                 <p class="detail-brand">
-                    ${perfume.marca}
+                    ${escaparHTML(perfume.marca)}
                 </p>
 
                 <h1 class="detail-name">
-                    ${perfume.nombre}
+                    ${escaparHTML(perfume.nombre)}
                 </h1>
 
                 <p class="detail-price">
                     ${formatoPrecio(perfume.precio)}
                 </p>
 
+                <!-- DISPONIBILIDAD -->
+                <p
+                    id="detail-stock"
+                    role="status"
+                    style="
+                        font-size: 14px;
+                        font-weight: 600;
+                        margin-bottom: 20px;
+                        color: ${
+                            !disponible
+                                ? "#b91c1c"
+                                : stock <= 5
+                                    ? "#a16207"
+                                    : "#166534"
+                        };
+                    "
+                >
+                    ${
+                        !disponible
+                            ? "Producto agotado"
+                            : stock <= 5
+                                ? `Últimas ${stock} unidades disponibles`
+                                : "En stock · Disponible para compra"
+                    }
+                </p>
+
                 <p class="detail-description">
-                    Descubre una fragancia de la familia
-                    ${familia.toLowerCase()},
-                    seleccionada por Essenzia para
-                    acompañarte en distintas ocasiones.
-                    Explora sus notas olfativas y encuentra
-                    el aroma que mejor conecta contigo.
+                    ${escaparHTML(descripcion)}
                 </p>
 
                 <!-- CARACTERÍSTICAS -->
@@ -262,22 +305,22 @@ function mostrarDetalle() {
 
                     <p>
                         <strong>Género:</strong>
-                        ${genero}
+                        ${escaparHTML(genero)}
                     </p>
 
                     <p>
                         <strong>Familia olfativa:</strong>
-                        ${familia}
+                        ${escaparHTML(familia)}
                     </p>
 
                     <p>
                         <strong>Ocasiones:</strong>
-                        ${formatearLista(perfume.ocasion)}
+                        ${escaparHTML(formatearLista(perfume.ocasion))}
                     </p>
 
                     <p>
                         <strong>Climas:</strong>
-                        ${formatearLista(perfume.clima)}
+                        ${escaparHTML(formatearLista(perfume.clima))}
                     </p>
 
                 </div>
@@ -287,9 +330,28 @@ function mostrarDetalle() {
                     type="button"
                     class="detail-add"
                     id="detail-add"
+                    ${disponible ? "" : "disabled"}
+                    style="${
+                        disponible
+                            ? ""
+                            : "opacity: 0.5; cursor: not-allowed;"
+                    }"
                 >
-                    Agregar al carrito +
+                    ${
+                        disponible
+                            ? "Agregar al carrito +"
+                            : "Producto agotado"
+                    }
                 </button>
+
+                <p
+                    id="detail-cart-status"
+                    role="status"
+                    style="
+                        font-size: 13px;
+                        margin-top: 12px;
+                    "
+                ></p>
 
             </div>
 
@@ -309,6 +371,7 @@ function mostrarDetalle() {
 
     configurarExperiencia();
 }
+
 
 /* ==========================================
    MOSTRAR PIRÁMIDE OLFATIVA
@@ -342,7 +405,7 @@ function mostrarPiramide() {
 
                 <h3>${etapa.titulo}</h3>
 
-                <p>${textoNotas}</p>
+                <p>${escaparHTML(textoNotas)}</p>
 
             </button>
         `;
@@ -414,7 +477,7 @@ function seleccionarNivel(nivel) {
 
     explicacion.innerHTML = `
         <strong>
-            ${textoNotas}
+            ${escaparHTML(textoNotas)}
         </strong>
 
         <p>
@@ -824,75 +887,200 @@ function completarExperiencia() {
    AGREGAR PRODUCTO AL CARRITO
 ========================================== */
 
-function agregarAlCarrito() {
+
+async function agregarAlCarrito() {
 
     if (!perfume) return;
 
-    let carrito = {};
+    const boton = $("#detail-add");
+    const mensaje = $("#detail-cart-status");
+    const indicadorStock = $("#detail-stock");
+
+    if (!boton || boton.disabled) return;
+
+    boton.disabled = true;
+    boton.textContent = "Comprobando disponibilidad...";
+
+    if (mensaje) {
+        mensaje.textContent = "";
+    }
+
+    let permitirCompra = false;
 
     try {
 
-        const guardado = JSON.parse(
-            localStorage.getItem(
-                "essenzia-cart"
-            ) || "{}"
+        // CONSULTAR STOCK ACTUALIZADO
+        const productoActualizado =
+            await obtenerProductoPorId(perfume.id);
+
+        perfume = productoActualizado;
+
+        const stock = Number(perfume.stock);
+
+        const disponible =
+            Number.isSafeInteger(stock) && stock > 0;
+
+        permitirCompra = disponible;
+
+        // ACTUALIZAR PRECIO VISIBLE
+        const precioElemento = $(".detail-price");
+
+        if (precioElemento) {
+            precioElemento.textContent =
+                formatoPrecio(perfume.precio);
+        }
+
+        // ACTUALIZAR INDICADOR DE STOCK
+        if (indicadorStock) {
+
+            indicadorStock.textContent =
+                !disponible
+                    ? "Producto agotado"
+                    : stock <= 5
+                        ? `Últimas ${stock} unidades disponibles`
+                        : "En stock · Disponible para compra";
+
+            indicadorStock.style.color =
+                !disponible
+                    ? "#b91c1c"
+                    : stock <= 5
+                        ? "#a16207"
+                        : "#166534";
+        }
+
+        if (!disponible) {
+
+            if (mensaje) {
+                mensaje.textContent =
+                    "Este perfume ya no tiene unidades disponibles.";
+
+                mensaje.style.color = "#b91c1c";
+            }
+
+            return;
+        }
+
+        // RECUPERAR CARRITO
+        let carrito = {};
+
+        try {
+
+            const guardado = JSON.parse(
+                localStorage.getItem("essenzia-cart") || "{}"
+            );
+
+            if (
+                guardado &&
+                typeof guardado === "object" &&
+                !Array.isArray(guardado)
+            ) {
+
+                for (const [id, cantidad] of Object.entries(guardado)) {
+
+                    if (
+                        /^[1-9]\d*$/.test(id) &&
+                        Number.isSafeInteger(cantidad) &&
+                        cantidad > 0 &&
+                        cantidad <= MAX_UNIDADES
+                    ) {
+                        carrito[id] = cantidad;
+                    }
+                }
+            }
+
+        } catch (error) {
+            console.warn(
+                "No se pudo recuperar el carrito:",
+                error
+            );
+        }
+
+        const idProducto = String(perfume.id);
+
+        const cantidadActual = carrito[idProducto] || 0;
+
+        const limite = Math.min(stock, MAX_UNIDADES);
+
+        // VALIDAR CANTIDAD
+        if (cantidadActual >= limite) {
+
+            if (mensaje) {
+
+                mensaje.textContent =
+                    `Ya tienes la cantidad máxima disponible ` +
+                    `de este perfume en tu carrito (${limite}).`;
+
+                mensaje.style.color = "#a16207";
+            }
+
+            return;
+        }
+
+        // AGREGAR PRODUCTO
+        carrito[idProducto] = cantidadActual + 1;
+
+        localStorage.setItem(
+            "essenzia-cart",
+            JSON.stringify(carrito)
         );
 
-        if (
-            guardado &&
-            typeof guardado === "object" &&
-            !Array.isArray(guardado)
-        ) {
-            carrito = guardado;
+        // NOTIFICAR CAMBIO DEL CARRITO
+        window.dispatchEvent(
+            new CustomEvent("essenzia:cart-updated")
+        );
+
+        if (mensaje) {
+
+            mensaje.textContent =
+                "Perfume agregado correctamente a tu bolsa.";
+
+            mensaje.style.color = "#166534";
         }
+
+        boton.textContent = "¡Agregado al carrito! ✓";
+
+        await new Promise(resolve => {
+            setTimeout(resolve, 1200);
+        });
 
     } catch (error) {
 
-        console.warn(
-            "No se pudo recuperar el carrito:",
+        console.error(
+            "Error al agregar el producto:",
             error
         );
-    }
 
-    const idProducto = String(perfume.id);
+        if (mensaje) {
 
-    const cantidadActual = Number(
-        carrito[idProducto]
-    );
+            mensaje.textContent =
+                error.status === 404
+                    ? "Este producto ya no está disponible."
+                    : "No se pudo agregar el perfume. Inténtalo nuevamente.";
 
-    carrito[idProducto] =
-        (
-            Number.isInteger(cantidadActual) &&
-            cantidadActual > 0
-                ? cantidadActual
-                : 0
-        ) + 1;
+            mensaje.style.color = "#b91c1c";
+        }
 
-    localStorage.setItem(
-        "essenzia-cart",
-        JSON.stringify(carrito)
-    );
+        permitirCompra =
+            error.status !== 404 &&
+            Number(perfume.stock) > 0;
 
-    const boton = $("#detail-add");
+    } finally {
 
-    if (!boton) return;
-
-    boton.textContent =
-        "¡Agregado al carrito! ✓";
-
-    boton.disabled = true;
-
-    setTimeout(() => {
-
-        if (!boton.isConnected) return;
+        boton.disabled = !permitirCompra;
 
         boton.textContent =
-            "Agregar al carrito +";
+            permitirCompra
+                ? "Agregar al carrito +"
+                : "Producto no disponible";
 
-        boton.disabled = false;
+        boton.style.opacity =
+            permitirCompra ? "1" : "0.5";
 
-    }, 1200);
+        boton.style.cursor =
+            permitirCompra ? "pointer" : "not-allowed";
+    }
 }
+
 
 /* ==========================================
    LIMPIEZA AL SALIR DE LA PÁGINA
@@ -907,8 +1095,96 @@ window.addEventListener(
    INICIALIZAR PÁGINA
 ========================================== */
 
-mostrarDetalle();
 
-console.log(
-    "Essenzia: detalle y experiencia olfativa inicializados."
-);
+async function inicializarDetalle() {
+
+    if (!contenedor) return;
+
+    const seccionOlfativa = $("#olfactory-section");
+
+    if (seccionOlfativa) {
+        seccionOlfativa.hidden = true;
+    }
+
+    if (!Number.isSafeInteger(id) || id <= 0) {
+
+        mostrarDetalle();
+
+        return;
+    }
+
+    contenedor.innerHTML = `
+        <div class="sin-resultados">
+            <h2>Cargando fragancia...</h2>
+            <p>Consultando el catálogo de Essenzia.</p>
+        </div>
+    `;
+
+    try {
+
+        perfume = await obtenerProductoPorId(id);
+
+        mostrarDetalle();
+
+        console.info(
+            "Essenzia: producto actualizado desde SQLite.",
+            {
+                id: perfume.id,
+                precio: perfume.precio,
+                stock: perfume.stock
+            }
+        );
+
+    } catch (error) {
+
+        console.error(
+            "Error cargando el perfume:",
+            error
+        );
+
+        if (error.status === 404) {
+
+            perfume = null;
+
+            mostrarDetalle();
+
+            return;
+        }
+
+        contenedor.innerHTML = `
+            <div class="sin-resultados">
+
+                <h2>No se pudo cargar la fragancia</h2>
+
+                <p>
+                    No fue posible consultar el catálogo.
+                    Inténtalo nuevamente.
+                </p>
+
+                <button
+                    type="button"
+                    class="button"
+                    id="detail-retry"
+                >
+                    Reintentar
+                </button>
+
+                <a
+                    class="button"
+                    href="../../index.html#catalogo"
+                >
+                    Volver al catálogo
+                </a>
+
+            </div>
+        `;
+
+        $("#detail-retry")?.addEventListener(
+            "click",
+            inicializarDetalle
+        );
+    }
+}
+
+inicializarDetalle();
+iniciarFavoritos();

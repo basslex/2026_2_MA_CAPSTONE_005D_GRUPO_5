@@ -1,0 +1,200 @@
+/* =====================================================
+   ESSENZIA - ESTILOS DE FAVORITOS
+   Archivo: frontend/css/favoritos.css
+===================================================== */
+
+/* POSICIONAMIENTO */
+
+.product-art {
+    position: relative;
+}
+
+/* BOTÓN DE FAVORITOS */
+
+.favorito-btn {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    z-index: 5;
+
+    width: 42px;
+    height: 42px;
+
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    border: 1px solid rgba(0, 0, 0, 0.08);
+    border-radius: 50%;
+
+    background: #ffffff;
+    color: #242424;
+
+    cursor: pointer;
+
+    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.06);
+
+    transition:
+        transform 0.2s ease,
+        color 0.2s ease,
+        background 0.2s ease,
+        border-color 0.2s ease;
+}
+
+/* EFECTO HOVER */
+
+.favorito-btn:hover:not(:disabled) {
+    transform: scale(1.08);
+    color: #b99a60;
+    border-color: #b99a60;
+}
+
+/* FAVORITO ACTIVO */
+
+.favorito-btn.activo {
+    color: #b99a60;
+    background: #fffaf1;
+    border-color: #b99a60;
+}
+
+.favorito-btn.activo svg {
+    fill: #b99a60;
+    stroke: #b99a60;
+}
+
+/* OPERACIÓN PENDIENTE */
+
+.favorito-btn:disabled {
+    opacity: 0.6;
+    cursor: wait;
+}
+
+/* ACCESIBILIDAD */
+
+.favorito-btn:focus-visible {
+    outline: 2px solid #b99a60;
+    outline-offset: 3px;
+}
+
+/* BOTÓN PARA DETALLE DE PRODUCTO */
+
+.favorito-btn-detalle {
+    position: static;
+    flex-shrink: 0;
+
+    width: 48px;
+    height: 48px;
+}
+
+/* NOTIFICACIÓN */
+
+.favoritos-notificacion {
+    position: fixed;
+
+    bottom: 28px;
+    right: 28px;
+
+    z-index: 9999;
+
+    max-width: 340px;
+
+    padding: 16px 22px;
+
+    border-radius: 8px;
+
+    background: #173d39;
+    color: #ffffff;
+
+    font-family: Inter, sans-serif;
+    font-size: 14px;
+    line-height: 1.5;
+
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.15);
+
+    opacity: 0;
+    visibility: hidden;
+
+    transform: translateY(15px);
+
+    transition:
+        opacity 0.25s ease,
+        transform 0.25s ease,
+        visibility 0.25s ease;
+
+    pointer-events: none;
+}
+
+.favoritos-notificacion.visible {
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(0);
+}
+
+/* RESPONSIVE */
+
+@media (max-width: 600px) {
+
+    .favorito-btn {
+        width: 36px;
+        height: 36px;
+
+        top: 10px;
+        right: 10px;
+    }
+
+    .favorito-btn svg {
+        width: 18px;
+        height: 18px;
+    }
+
+    .favorito-btn-detalle {
+        position: static;
+
+        width: 44px;
+        height: 44px;
+    }
+
+    .favoritos-notificacion {
+        bottom: 16px;
+        right: 16px;
+        left: 16px;
+
+        max-width: none;
+
+        text-align: center;
+    }
+
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+    .favorito-btn,
+    .favoritos-notificacion {
+        transition: none;
+    }
+
+}
+
+/* FAVORITOS EN DETALLE DE PERFUME */
+
+.detail-photo {
+    position: relative;
+}
+
+.detail-photo > .favorito-btn {
+    top: 20px;
+    right: 20px;
+    width: 48px;
+    height: 48px;
+}
+
+@media (max-width: 600px) {
+
+    .detail-photo > .favorito-btn {
+        top: 12px;
+        right: 12px;
+        width: 40px;
+        height: 40px;
+    }
+
+}

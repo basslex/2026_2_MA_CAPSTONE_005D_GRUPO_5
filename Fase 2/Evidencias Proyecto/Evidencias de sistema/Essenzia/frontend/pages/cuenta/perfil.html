@@ -1,0 +1,605 @@
+
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <meta
+        name="description"
+        content="Gestiona tu perfil, favoritos y pedidos en Essenzia."
+    >
+
+    <title>Mi cuenta | Essenzia</title>
+
+    <link
+        rel="stylesheet"
+        href="../../css/style.css"
+    >
+
+    <link
+        rel="stylesheet"
+        href="../../css/cuenta.css"
+    >
+
+    <link
+        rel="stylesheet"
+        href="../../css/header.css"
+    >
+
+    <link
+        rel="stylesheet"
+        href="../../css/favoritos.css"
+    >
+
+    <script
+        type="module"
+        src="../../js/components/header.js"
+    ></script>
+
+    <script
+        type="module"
+        src="../../js/cuenta.js"
+    ></script>
+
+</head>
+
+<body>
+
+    <!-- ENCABEZADO REUTILIZABLE -->
+
+    <div id="essenzia-header"></div>
+
+    <!-- CONTENIDO PRINCIPAL -->
+
+    <main class="cuenta-main">
+
+        <div class="cuenta-container">
+
+            <div class="cuenta-heading">
+
+                <span class="eyebrow">
+                    MI ESPACIO ESSENZIA
+                </span>
+
+                <h1>Mi cuenta</h1>
+
+                <p>
+                    Gestiona tus fragancias favoritas,
+                    tus datos personales y tus pedidos.
+                </p>
+
+            </div>
+
+            <div class="cuenta-layout">
+
+                <!-- MENÚ LATERAL -->
+
+                <aside class="cuenta-sidebar">
+
+                    <div class="cuenta-usuario">
+
+                        <div class="usuario-avatar">
+
+                            <span id="usuario-inicial">
+                                ?
+                            </span>
+
+                        </div>
+
+                        <div>
+
+                            <strong id="usuario-nombre">
+                                Cargando...
+                            </strong>
+
+                            <small id="usuario-email">
+                                Verificando sesión
+                            </small>
+
+                        </div>
+
+                    </div>
+
+                    <nav
+                        class="cuenta-menu"
+                        aria-label="Opciones de mi cuenta"
+                    >
+
+                        <button
+                            type="button"
+                            class="menu-item active"
+                            data-panel="resumen"
+                            aria-current="page"
+                        >
+                            ◈ Resumen
+                        </button>
+
+                        <button
+                            type="button"
+                            class="menu-item"
+                            data-panel="favoritos"
+                        >
+                            ♡ Mis favoritos
+                        </button>
+
+                        <button
+                            type="button"
+                            class="menu-item"
+                            data-panel="pedidos"
+                        >
+                            ▣ Mis pedidos
+                        </button>
+
+                        <button
+                            type="button"
+                            class="menu-item"
+                            data-panel="datos"
+                        >
+                            ♙ Mis datos
+                        </button>
+
+                        <button
+    type="button"
+    class="menu-item"
+    data-panel="seguridad"
+>
+    ◇ Seguridad
+</button>
+
+                    </nav>
+
+                    <a
+                        id="cuenta-acceso"
+                        href="../auth/login.html"
+                        class="cuenta-acceso"
+                    >
+                        Iniciar sesión
+                    </a>
+
+                </aside>
+
+                <!-- CONTENIDO DE LA CUENTA -->
+
+                <div class="cuenta-contenido">
+
+                    <!-- RESUMEN -->
+
+                    <section
+                        class="cuenta-panel"
+                        id="panel-resumen"
+                    >
+
+                        <h2 id="cuenta-bienvenida">
+                            Bienvenido a Essenzia
+                        </h2>
+
+                        <p>
+                            Descubre fragancias que reflejen
+                            tu personalidad y guarda tus
+                            favoritas en un solo lugar.
+                        </p>
+
+                        <div class="resumen-grid">
+
+                            <article class="resumen-card">
+
+                                <span>♡</span>
+
+                                <strong id="total-favoritos">
+                                    —
+                                </strong>
+
+                                <small>
+                                    Perfumes favoritos
+                                </small>
+
+                                <button
+                                    type="button"
+                                    class="resumen-enlace"
+                                    data-panel="favoritos"
+                                >
+                                    Ver favoritos →
+                                </button>
+
+                            </article>
+
+                            <article class="resumen-card">
+
+                                <span>▣</span>
+
+                                <strong id="total-pedidos">
+                                    —
+                                </strong>
+
+                                <small>
+                                    Pedidos registrados
+                                </small>
+
+                                <button
+                                    type="button"
+                                    class="resumen-enlace"
+                                    data-panel="pedidos"
+                                >
+                                    Ver pedidos →
+                                </button>
+
+                            </article>
+
+                        </div>
+
+                        <a
+                            href="../../index.html#catalogo"
+                            class="cuenta-button"
+                        >
+                            Explorar perfumes →
+                        </a>
+
+                    </section>
+
+                    <!-- FAVORITOS -->
+
+                    <section
+                        class="cuenta-panel"
+                        id="panel-favoritos"
+                        hidden
+                    >
+
+                        <span class="eyebrow">
+                            TU SELECCIÓN PERSONAL
+                        </span>
+
+                        <h2>Mis favoritos</h2>
+
+                        <p>
+                            Encuentra todas las fragancias
+                            que has guardado en tu cuenta.
+                        </p>
+
+                        <div
+                            id="lista-favoritos"
+                            aria-live="polite"
+                        >
+
+                            <div class="cuenta-vacio">
+
+                                <span>♡</span>
+
+                                <h3>Cargando favoritos...</h3>
+
+                                <p>
+                                    Estamos preparando tu selección.
+                                </p>
+
+                            </div>
+
+                        </div>
+
+                    </section>
+
+                    <!-- PEDIDOS -->
+
+                    <section
+                        class="cuenta-panel"
+                        id="panel-pedidos"
+                        hidden
+                    >
+
+                        <span class="eyebrow">
+                            TUS COMPRAS
+                        </span>
+
+                        <h2>Mis pedidos</h2>
+
+                        <p>
+                            Consulta el historial de tus
+                            compras realizadas en Essenzia.
+                        </p>
+
+                        <div id="lista-pedidos">
+
+                            <div class="cuenta-vacio">
+
+                                <span>▣</span>
+
+                                <h3>
+                                    Historial de pedidos
+                                </h3>
+
+                                <p>
+                                    Esta sección estará
+                                    disponible próximamente.
+                                </p>
+
+                            </div>
+
+                        </div>
+
+                    </section>
+
+                    <!-- DATOS PERSONALES -->
+
+                    <section
+                        class="cuenta-panel"
+                        id="panel-datos"
+                        hidden
+                    >
+
+                        <span class="eyebrow">
+                            INFORMACIÓN PERSONAL
+                        </span>
+
+                        <h2>Mis datos personales</h2>
+
+                        <p>
+                            Consulta la información asociada
+                            a tu cuenta Essenzia.
+                        </p>
+
+                        <div class="datos-personales-grid">
+
+                            <div class="dato-personal">
+
+                                <span>Nombre completo</span>
+
+                                <strong id="dato-nombre">
+                                    —
+                                </strong>
+
+                            </div>
+
+                            <div class="dato-personal">
+
+                                <span>Correo electrónico</span>
+
+                                <strong id="dato-email">
+                                    —
+                                </strong>
+
+                            </div>
+
+                            <div class="dato-personal">
+
+                                <span>Tipo de cuenta</span>
+
+                                <strong id="dato-rol">
+                                    —
+                                </strong>
+
+                            </div>
+
+                            <div class="dato-personal">
+
+                                <span>Verificación de correo</span>
+
+                                <strong id="dato-verificacion">
+                                    —
+                                </strong>
+
+                            </div>
+
+                        </div>
+
+                        <p class="datos-nota">
+
+                            Tus datos personales están
+                            asociados a tu cuenta de usuario.
+
+                        </p>
+
+                    </section>
+
+                    <!-- SEGURIDAD DE LA CUENTA -->
+
+<section
+    class="cuenta-panel"
+    id="panel-seguridad"
+    hidden
+>
+
+    <span class="eyebrow">
+        PROTEGE TU CUENTA
+    </span>
+
+    <h2>Seguridad de tu cuenta</h2>
+
+    <p>
+        Administra tus credenciales y mantén
+        protegida tu cuenta Essenzia.
+    </p>
+
+    <!-- VERIFICACIÓN DE CORREO -->
+
+    <article class="seguridad-card">
+
+        <div class="seguridad-encabezado">
+
+            <div
+                class="seguridad-icono"
+                aria-hidden="true"
+            >
+                ✉
+            </div>
+
+            <div>
+
+                <h3>Correo electrónico</h3>
+
+                <p id="seguridad-email">
+                    Consultando correo...
+                </p>
+
+            </div>
+
+        </div>
+
+        <span
+            id="seguridad-estado"
+            class="seguridad-estado"
+        >
+            Consultando estado...
+        </span>
+
+        <p id="seguridad-descripcion">
+            Estamos comprobando la verificación
+            de tu cuenta.
+        </p>
+
+        <button
+            type="button"
+            id="reenviar-verificacion"
+            class="seguridad-button"
+            hidden
+        >
+            Enviar correo de verificación
+        </button>
+
+        <p
+            id="verificacion-mensaje"
+            class="seguridad-mensaje"
+            role="status"
+            aria-live="polite"
+        ></p>
+
+    </article>
+
+    <!-- CAMBIO DE CONTRASEÑA -->
+
+    <article class="seguridad-card">
+
+        <div class="seguridad-encabezado">
+
+            <div
+                class="seguridad-icono"
+                aria-hidden="true"
+            >
+                ◇
+            </div>
+
+            <div>
+
+                <h3>Cambiar contraseña</h3>
+
+                <p>
+                    Actualiza tus credenciales de acceso.
+                </p>
+
+            </div>
+
+        </div>
+
+        <form
+            id="cambiar-password-form"
+            class="seguridad-form"
+        >
+
+            <label for="password-actual">
+                Contraseña actual
+            </label>
+
+            <input
+                type="password"
+                id="password-actual"
+                name="passwordActual"
+                autocomplete="current-password"
+                placeholder="Ingresa tu contraseña actual"
+                required
+            >
+
+            <label for="password-nueva">
+                Nueva contraseña
+            </label>
+
+            <input
+                type="password"
+                id="password-nueva"
+                name="password"
+                autocomplete="new-password"
+                placeholder="Mínimo 12 caracteres"
+                minlength="12"
+                required
+            >
+
+            <label for="password-confirmar">
+                Confirmar nueva contraseña
+            </label>
+
+            <input
+                type="password"
+                id="password-confirmar"
+                name="confirmar"
+                autocomplete="new-password"
+                placeholder="Repite tu nueva contraseña"
+                minlength="12"
+                required
+            >
+
+            <label class="seguridad-checkbox">
+
+                <input
+                    type="checkbox"
+                    id="mostrar-passwords"
+                >
+
+                Mostrar contraseñas
+
+            </label>
+
+            <div class="seguridad-aviso">
+
+                <strong>Importante</strong>
+
+                <p>
+                    Al cambiar tu contraseña se cerrarán
+                    todas tus sesiones activas y deberás
+                    iniciar sesión nuevamente.
+                </p>
+
+            </div>
+
+            <p
+                id="password-mensaje"
+                class="seguridad-mensaje"
+                role="status"
+                aria-live="polite"
+            ></p>
+
+            <button
+                type="submit"
+                id="actualizar-password"
+                class="seguridad-button"
+            >
+                Actualizar contraseña
+            </button>
+
+        </form>
+
+    </article>
+
+</section>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </main>
+
+    <!-- FOOTER -->
+
+    <footer class="cuenta-footer">
+
+        © 2026 Essenzia · Perfumería de autor
+
+    </footer>
+
+</body>
+
+</html>

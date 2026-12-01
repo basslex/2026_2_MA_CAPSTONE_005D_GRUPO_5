@@ -1,24 +1,58 @@
-# Dependencias
+# ==========================================
+# ESSENZIA - ARCHIVOS EXCLUIDOS DE GIT
+# ==========================================
+
+# Dependencias de Node.js
 node_modules/
 
-# Variables privadas y credenciales
+# Variables de entorno y credenciales
 .env
 .env.*
 !.env.example
 
-# Archivos temporales
-*.log
-.DS_Store
-Thumbs.db
-
-# Configuración local
-.vscode/
-
-# Bases de datos locales
+# Bases de datos SQLite
 *.db
 *.sqlite
 *.sqlite3
 
-# Archivos privados
+# Archivos auxiliares de SQLite
+*.db-wal
+*.db-shm
+*.db-journal
+*.sqlite-wal
+*.sqlite-shm
+*.sqlite-journal
+*.sqlite3-wal
+*.sqlite3-shm
+*.sqlite3-journal
+
+# Datos locales y respaldos
+/backend/data/
+/backend/backups/
+
+# Certificados y claves privadas
 *.pem
 *.key
+*.pfx
+*.p12
+
+# Registros de ejecución
+*.log
+npm-debug.log*
+
+# Archivos temporales
+*.tmp
+*.temp
+*.bak
+
+# Archivos del sistema operativo
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Configuración local de editores
+.vscode/
+.idea/
+
+# Cobertura de pruebas
+coverage/

@@ -3,6 +3,7 @@
 <html lang="es">
 
 <head>
+
     <meta charset="UTF-8">
 
     <meta
@@ -12,219 +13,464 @@
 
     <meta
         name="description"
-        content="Essenzia, perfumería de autor. Descubre fragancias de diseñador, árabes y de nicho."
+        content="Essenzia, perfumería de autor. Descubre fragancias de diseñador, árabes y de nicho y encuentra tu perfume ideal."
     >
+
+    <meta name="theme-color" content="#173d39">
 
     <title>Essenzia | Perfumería de autor</title>
 
-    <!-- HOJA DE ESTILOS -->
+    <!-- FUENTES -->
+
+    <link
+        rel="preconnect"
+        href="https://fonts.googleapis.com"
+    >
+
+    <link
+        rel="preconnect"
+        href="https://fonts.gstatic.com"
+        crossorigin
+    >
+
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@400;500;600;700&display=swap"
+        rel="stylesheet"
+    >
+
+    <!-- ESTILOS -->
+
     <link rel="stylesheet" href="./css/style.css">
 
-    <!-- JAVASCRIPT PRINCIPAL -->
-    <script type="module" src="./js/main.js"></script>
+    <link rel="stylesheet" href="./css/header.css">
+
+    <link rel="stylesheet" href="./css/favoritos.css">
+
+    <link rel="stylesheet" href="./css/carousel.css">
+
+    <!-- JAVASCRIPT -->
+
+    <script
+        type="module"
+        src="./js/components/header.js"
+    ></script>
+
+    <script
+        type="module"
+        src="./js/main.js"
+    ></script>
+
+    <script
+        type="module"
+        src="./js/carousel.js"
+    ></script>
+
 </head>
 
 <body>
 
-    <!-- ==========================================
+    <!-- =====================================================
          BARRA DE ANUNCIOS
-    ========================================== -->
+    ====================================================== -->
 
     <div class="announcement">
+
         PERFUMERÍA DE AUTOR · DESCUBRE TU FRAGANCIA IDEAL
+
     </div>
 
-    <!-- ==========================================
-         ENCABEZADO
-    ========================================== -->
+    <!-- =====================================================
+         ENCABEZADO REUTILIZABLE
+    ====================================================== -->
 
-    <header class="header">
+    <div id="essenzia-header"></div>
 
-        <div class="container header-main">
-
-            <!-- MENÚ MÓVIL -->
-            <button
-                type="button"
-                class="menu-toggle"
-                id="menu-toggle"
-                aria-label="Abrir menú"
-                aria-expanded="false"
-                aria-controls="nav"
-            >
-                ☰
-            </button>
-
-        
-           
-
-
-
-
-<!-- LOGO ESSENZIA -->
-<a class="brand brand-logo" href="./index.html" aria-label="Essenzia - Inicio">
-    <img
-        src="./img/logo-essenzia.jpg"
-        alt="Essenzia"
-        class="logo-img"
-    >
-</a>
-
-
-
-
-
-
-            <!-- BUSCADOR -->
-            <label class="search">
-
-                <span class="sr-only">
-                    Buscar perfumes
-                </span>
-
-                <input
-                    id="search"
-                    type="search"
-                    placeholder="Buscar fragancias..."
-                    autocomplete="off"
-                >
-
-            </label>
-
-            <!-- CARRITO -->
-            <button
-                type="button"
-                class="bag"
-                id="cart-button"
-                aria-label="Ver carrito"
-            >
-                Bolsa
-                <span id="cart-count">0</span>
-            </button>
-
-        </div>
-
-        <!-- NAVEGACIÓN -->
-        <nav class="nav" id="nav" aria-label="Navegación principal">
-
-            <div class="container nav-inner">
-
-                <a href="#inicio">
-                    Inicio
-                </a>
-
-                <a href="#catalogo">
-                    Perfumes
-                </a>
-
-                <a
-                    href="#catalogo"
-                    data-category="mujer"
-                >
-                    Mujer
-                </a>
-
-                <a
-                    href="#catalogo"
-                    data-category="hombre"
-                >
-                    Hombre
-                </a>
-
-                <a
-                    href="#catalogo"
-                    data-category="unisex"
-                >
-                    Unisex
-                </a>
-
-                <a href="./pages/discovery/discovery.html">
-                    Discovery Box
-                </a>
-
-                <a href="./pages/match/match.html">
-                    Essenzia Match
-                </a>
-
-            </div>
-
-        </nav>
-
-    </header>
-
-    <!-- ==========================================
+    <!-- =====================================================
          CONTENIDO PRINCIPAL
-    ========================================== -->
+    ====================================================== -->
 
     <main id="inicio">
 
-        <!-- ======================================
-             HERO PRINCIPAL
-        ====================================== -->
+        <!-- =================================================
+             CARRUSEL PRINCIPAL
+        ================================================== -->
 
-        <section class="hero">
+        <section
+            class="ez-carousel"
+            id="essenzia-carousel"
+            aria-label="Descubre Essenzia"
+            aria-roledescription="carrusel"
+        >
 
-            <div class="container hero-layout">
+            <div
+                class="ez-carousel-track"
+                aria-live="off"
+            >
 
-                <div class="hero-copy">
+                <!-- =========================================
+                     BANNER 1 - PRINCIPAL
+                ========================================== -->
 
-                    <span class="eyebrow">
-                        UNA EXPERIENCIA OLFATIVA
-                    </span>
+                <article
+                    class="ez-carousel-slide ez-slide-principal is-active"
+                    role="group"
+                    aria-roledescription="diapositiva"
+                    aria-label="1 de 4"
+                    aria-hidden="false"
+                >
 
-                    <h1>
-                        El aroma que<br>
-                        <em>te define.</em>
-                    </h1>
+                    <div class="ez-slide-content">
 
-                    <p>
-                        Una colección seleccionada para
-                        descubrir tu próxima fragancia favorita,
-                        sin comprar a ciegas.
-                    </p>
+                        <span class="ez-slide-eyebrow">
 
-                    <a
-                        class="button"
-                        href="#catalogo"
-                    >
-                        Explorar perfumes →
-                    </a>
+                            UNA EXPERIENCIA OLFATIVA
 
-                </div>
+                        </span>
 
-                <!-- ILUSTRACIÓN PRINCIPAL -->
-                <div class="hero-visual">
+                        <h1 class="ez-slide-title">
 
-                    <div class="bottle">
+                            El aroma que<br>
+                            te define.
 
-                        <div class="cap"></div>
+                        </h1>
 
-                        <div class="neck"></div>
+                        <p class="ez-slide-description">
 
-                        <div class="glass">
+                            Descubre una colección de fragancias
+                            seleccionadas para cada personalidad,
+                            cada momento y cada esencia.
 
-                            <span>ESSENZIA</span>
+                        </p>
 
-                            <small>
-                                EAU DE PARFUM
-                            </small>
+                        <a
+                            class="ez-slide-button"
+                            href="./index.html#catalogo"
+                        >
 
-                        </div>
+                            Explorar perfumes
+
+                            <span aria-hidden="true">→</span>
+
+                        </a>
 
                     </div>
 
-                    <span class="hero-caption">
-                        EL ARTE DE SENTIR
-                    </span>
+                    <div class="ez-slide-media">
 
-                </div>
+                        <img
+                            src="./img/banners/banner-principal.webp"
+                            alt="Frasco de perfume dorado sobre piedra natural"
+                            width="2048"
+                            height="1143"
+                            fetchpriority="high"
+                            decoding="async"
+                        >
+
+                    </div>
+
+                </article>
+
+                <!-- =========================================
+                     BANNER 2 - PERFUMERÍA ÁRABE
+                ========================================== -->
+
+                <article
+                    class="ez-carousel-slide ez-slide-arabes"
+                    role="group"
+                    aria-roledescription="diapositiva"
+                    aria-label="2 de 4"
+                    aria-hidden="true"
+                    inert
+                >
+
+                    <div class="ez-slide-content">
+
+                        <span class="ez-slide-eyebrow">
+
+                            PERFUMERÍA ÁRABE
+
+                        </span>
+
+                        <h2 class="ez-slide-title">
+
+                            El arte de<br>
+                            dejar huella.
+
+                        </h2>
+
+                        <p class="ez-slide-description">
+
+                            Descubre aromas intensos,
+                            especias exóticas y esencias
+                            que despiertan los sentidos.
+
+                        </p>
+
+                        <a
+                            class="ez-slide-button"
+                            href="./index.html?categoria=arabe#catalogo"
+                        >
+
+                            Descubrir perfumes árabes
+
+                            <span aria-hidden="true">→</span>
+
+                        </a>
+
+                    </div>
+
+                    <div class="ez-slide-media">
+
+                        <img
+                            src="./img/banners/banner-arabes.webp"
+                            alt="Perfume árabe con detalles dorados, madera de oud e incienso"
+                            width="2048"
+                            height="1143"
+                            decoding="async"
+                            fetchpriority="low"
+                        >
+
+                    </div>
+
+                </article>
+
+                <!-- =========================================
+                     BANNER 3 - PERFUMERÍA DE NICHO
+                ========================================== -->
+
+                <article
+                    class="ez-carousel-slide ez-slide-nicho"
+                    role="group"
+                    aria-roledescription="diapositiva"
+                    aria-label="3 de 4"
+                    aria-hidden="true"
+                    inert
+                >
+
+                    <div class="ez-slide-content">
+
+                        <span class="ez-slide-eyebrow">
+
+                            PERFUMERÍA DE NICHO
+
+                        </span>
+
+                        <h2 class="ez-slide-title">
+
+                            Más allá de lo<br>
+                            extraordinario.
+
+                        </h2>
+
+                        <p class="ez-slide-description">
+
+                            Explora fragancias exclusivas,
+                            creaciones de autor y aromas
+                            con una identidad propia.
+
+                        </p>
+
+                        <a
+                            class="ez-slide-button"
+                            href="./index.html?categoria=nicho#catalogo"
+                        >
+
+                            Explorar colección de nicho
+
+                            <span aria-hidden="true">→</span>
+
+                        </a>
+
+                    </div>
+
+                    <div class="ez-slide-media">
+
+                        <img
+                            src="./img/banners/banner-nicho.webp"
+                            alt="Composición editorial de perfumería de autor sobre mármol y fondo verde"
+                            width="2048"
+                            height="1143"
+                            decoding="async"
+                            fetchpriority="low"
+                        >
+
+                    </div>
+
+                </article>
+
+                <!-- =========================================
+                     BANNER 4 - ESSENZIA MATCH
+                ========================================== -->
+
+                <article
+                    class="ez-carousel-slide ez-slide-match"
+                    role="group"
+                    aria-roledescription="diapositiva"
+                    aria-label="4 de 4"
+                    aria-hidden="true"
+                    inert
+                >
+
+                    <div class="ez-slide-content">
+
+                        <span class="ez-slide-eyebrow">
+
+                            ESSENZIA MATCH
+
+                        </span>
+
+                        <h2 class="ez-slide-title">
+
+                            Tu esencia.<br>
+                            Tu fragancia.
+
+                        </h2>
+
+                        <p class="ez-slide-description">
+
+                            Descubre qué perfume conecta mejor
+                            contigo a través de una experiencia
+                            personalizada según tus preferencias.
+
+                        </p>
+
+                        <a
+                            class="ez-slide-button"
+                            href="./pages/match/match.html"
+                        >
+
+                            Encontrar mi perfume
+
+                            <span aria-hidden="true">→</span>
+
+                        </a>
+
+                    </div>
+
+                    <div class="ez-slide-media">
+
+                        <img
+                            src="./img/banners/banner-match.webp"
+                            alt="Colección de perfumes de cristal rosado acompañados de flores"
+                            width="2048"
+                            height="1143"
+                            decoding="async"
+                            fetchpriority="low"
+                        >
+
+                    </div>
+
+                </article>
+
+            </div>
+
+            <!-- =============================================
+                 FLECHA ANTERIOR
+            ============================================== -->
+
+            <button
+                class="ez-carousel-arrow ez-carousel-prev"
+                type="button"
+                aria-label="Banner anterior"
+            >
+
+                <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.8"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                >
+
+                    <path d="m15 18-6-6 6-6"></path>
+
+                </svg>
+
+            </button>
+
+            <!-- =============================================
+                 FLECHA SIGUIENTE
+            ============================================== -->
+
+            <button
+                class="ez-carousel-arrow ez-carousel-next"
+                type="button"
+                aria-label="Banner siguiente"
+            >
+
+                <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.8"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                >
+
+                    <path d="m9 18 6-6-6-6"></path>
+
+                </svg>
+
+            </button>
+
+            <!-- =============================================
+                 INDICADORES Y CONTROL DE PAUSA
+            ============================================== -->
+
+            <div
+                class="ez-carousel-controls"
+                role="group"
+                aria-label="Controles del carrusel"
+            >
+
+                <button
+                    type="button"
+                    class="ez-carousel-dot is-active"
+                    aria-label="Mostrar banner principal"
+                    aria-current="true"
+                ></button>
+
+                <button
+                    type="button"
+                    class="ez-carousel-dot"
+                    aria-label="Mostrar perfumería árabe"
+                ></button>
+
+                <button
+                    type="button"
+                    class="ez-carousel-dot"
+                    aria-label="Mostrar perfumería de nicho"
+                ></button>
+
+                <button
+                    type="button"
+                    class="ez-carousel-dot"
+                    aria-label="Mostrar Essenzia Match"
+                ></button>
+
+                <button
+                    type="button"
+                    class="ez-carousel-pause"
+                    aria-label="Pausar carrusel"
+                    title="Pausar carrusel"
+                >
+
+                    Ⅱ
+
+                </button>
 
             </div>
 
         </section>
 
-        <!-- ======================================
+        <!-- =================================================
              BENEFICIOS
-        ====================================== -->
+        ================================================== -->
 
         <section
             class="container benefits"
@@ -232,22 +478,28 @@
         >
 
             <span>
+
                 ✦ Fragancias seleccionadas
+
             </span>
 
             <span>
-                ✦ Descubre antes de elegir
+
+                ✦ Recomendaciones personalizadas
+
             </span>
 
             <span>
+
                 ✦ Compra con confianza
+
             </span>
 
         </section>
 
-        <!-- ======================================
-             COMPRAR POR CATEGORÍA
-        ====================================== -->
+        <!-- =================================================
+             CATEGORÍAS
+        ================================================== -->
 
         <section
             class="section container"
@@ -257,15 +509,22 @@
             <div class="section-head">
 
                 <span class="eyebrow">
+
                     EXPLORA ESSENZIA
+
                 </span>
 
                 <h2>
-                    Compra por categoría
+
+                    Encuentra tu esencia
+
                 </h2>
 
                 <p>
-                    Encuentra una fragancia para cada estilo.
+
+                    Una fragancia para cada personalidad,
+                    un aroma para cada historia.
+
                 </p>
 
             </div>
@@ -273,65 +532,101 @@
             <div class="categories">
 
                 <!-- MUJER -->
+
                 <a
-                    class="category"
+                    class="category category-premium"
                     href="#catalogo"
                     data-category="mujer"
                 >
 
                     <span class="category-art blush">
-                        ✿
+
+                        <img
+                            src="./img/categorias/mujer.webp"
+                            alt="Perfume femenino en tonos rosados"
+                            width="800"
+                            height="1000"
+                            loading="lazy"
+                            decoding="async"
+                        >
+
                     </span>
 
-                    <strong>
-                        Mujer
-                    </strong>
+                    <div class="category-info">
 
-                    <small>
-                        Explorar →
-                    </small>
+                        <strong>Mujer</strong>
+
+                        <p>Elegancia y personalidad</p>
+
+                        <small>Explorar colección →</small>
+
+                    </div>
 
                 </a>
 
                 <!-- HOMBRE -->
+
                 <a
-                    class="category"
+                    class="category category-premium"
                     href="#catalogo"
                     data-category="hombre"
                 >
 
                     <span class="category-art forest">
-                        ◆
+
+                        <img
+                            src="./img/categorias/hombre.webp"
+                            alt="Perfume masculino de cristal negro sobre madera"
+                            width="800"
+                            height="1000"
+                            loading="lazy"
+                            decoding="async"
+                        >
+
                     </span>
 
-                    <strong>
-                        Hombre
-                    </strong>
+                    <div class="category-info">
 
-                    <small>
-                        Explorar →
-                    </small>
+                        <strong>Hombre</strong>
+
+                        <p>Carácter y distinción</p>
+
+                        <small>Explorar colección →</small>
+
+                    </div>
 
                 </a>
 
                 <!-- UNISEX -->
+
                 <a
-                    class="category"
+                    class="category category-premium"
                     href="#catalogo"
                     data-category="unisex"
                 >
 
                     <span class="category-art sand">
-                        ✧
+
+                        <img
+                            src="./img/categorias/unisex.webp"
+                            alt="Perfume unisex de cristal ámbar sobre piedra natural"
+                            width="800"
+                            height="1000"
+                            loading="lazy"
+                            decoding="async"
+                        >
+
                     </span>
 
-                    <strong>
-                        Unisex
-                    </strong>
+                    <div class="category-info">
 
-                    <small>
-                        Explorar →
-                    </small>
+                        <strong>Unisex</strong>
+
+                        <p>Esencias sin límites</p>
+
+                        <small>Explorar colección →</small>
+
+                    </div>
 
                 </a>
 
@@ -339,9 +634,64 @@
 
         </section>
 
-        <!-- ======================================
+        <!-- =================================================
+             ESSENZIA MATCH
+        ================================================== -->
+
+        <section
+            class="match section"
+            id="match"
+        >
+
+            <div class="container match-content">
+
+                <span class="eyebrow">
+
+                    UNA EXPERIENCIA PERSONALIZADA
+
+                </span>
+
+                <h2>
+
+                    Tu perfume ideal te está esperando.
+
+                </h2>
+
+                <p>
+
+                    ¿No sabes qué fragancia elegir?
+                    Responde nuestro cuestionario y descubre
+                    los perfumes más compatibles con tu
+                    personalidad, estilo y preferencias.
+
+                </p>
+
+                <div class="match-benefits">
+
+                    <span>✦ Personalizado</span>
+
+                    <span>✦ Gratuito</span>
+
+                    <span>✦ Fácil y rápido</span>
+
+                </div>
+
+                <a
+                    class="button"
+                    href="./pages/match/match.html"
+                >
+
+                    Descubrir mi Essenzia Match →
+
+                </a>
+
+            </div>
+
+        </section>
+
+        <!-- =================================================
              CATÁLOGO DE PERFUMES
-        ====================================== -->
+        ================================================== -->
 
         <section
             class="section catalog-section"
@@ -353,33 +703,41 @@
                 <div class="section-head">
 
                     <span class="eyebrow">
+
                         NUESTRA SELECCIÓN
+
                     </span>
 
                     <h2>
+
                         Descubre nuestra colección
+
                     </h2>
 
                     <p>
-                        Explora nuestros 30 perfumes de
-                        diseñador, árabes y de nicho.
+
+                        Explora nuestra selección de perfumes
+                        de diseñador, árabes y de nicho.
+
                     </p>
 
                 </div>
 
-                <!-- FILTROS -->
+                <!-- =========================================
+                     FILTROS DEL CATÁLOGO
+                ========================================== -->
+
                 <div class="filters">
 
                     <!-- TIPO DE PERFUME -->
+
                     <label for="category">
 
                         Tipo de perfume
 
                         <select id="category">
 
-                            <option value="">
-                                Todos
-                            </option>
+                            <option value="">Todos</option>
 
                             <option value="disenador">
                                 Diseñador
@@ -398,15 +756,14 @@
                     </label>
 
                     <!-- GÉNERO -->
+
                     <label for="gender">
 
                         Género
 
                         <select id="gender">
 
-                            <option value="">
-                                Todos
-                            </option>
+                            <option value="">Todos</option>
 
                             <option value="mujer">
                                 Mujer
@@ -425,15 +782,14 @@
                     </label>
 
                     <!-- FAMILIA OLFATIVA -->
+
                     <label for="family">
 
                         Familia olfativa
 
                         <select id="family">
 
-                            <option value="">
-                                Todas
-                            </option>
+                            <option value="">Todas</option>
 
                             <option value="floral">
                                 Floral
@@ -464,15 +820,14 @@
                     </label>
 
                     <!-- OCASIÓN -->
+
                     <label for="occasion">
 
                         Ocasión
 
                         <select id="occasion">
 
-                            <option value="">
-                                Todas
-                            </option>
+                            <option value="">Todas</option>
 
                             <option value="diario">
                                 Diario
@@ -491,15 +846,14 @@
                     </label>
 
                     <!-- CLIMA -->
+
                     <label for="climate">
 
                         Clima
 
                         <select id="climate">
 
-                            <option value="">
-                                Todos
-                            </option>
+                            <option value="">Todos</option>
 
                             <option value="calido">
                                 Cálido
@@ -520,16 +874,20 @@
                 </div>
 
                 <!-- CONTADOR DE RESULTADOS -->
+
                 <p
                     class="count"
                     id="result-count"
                     role="status"
                     aria-live="polite"
                 >
+
                     Cargando perfumes...
+
                 </p>
 
-                <!-- PRODUCTOS GENERADOS POR JS -->
+                <!-- PRODUCTOS DINÁMICOS DESDE SQLITE -->
+
                 <div
                     class="product-grid"
                     id="product-grid"
@@ -539,196 +897,199 @@
 
         </section>
 
-        <!-- ======================================
-             DISCOVERY BOX
-        ====================================== -->
+        <!--
+            DISCOVERY BOX
 
-        <section
-            class="discovery section"
-            id="discovery"
-        >
-
-            <div class="container discovery-layout">
-
-                <!-- ILUSTRACIÓN -->
-                <div class="discovery-art">
-
-                    <div class="kit">
-
-                        <span>
-                            ESSENZIA
-                        </span>
-
-                        <div class="vials">
-
-                            <i></i>
-                            <i></i>
-                            <i></i>
-                            <i></i>
-
-                        </div>
-
-                        <small>
-                            DISCOVERY BOX
-                        </small>
-
-                    </div>
-
-                </div>
-
-                <!-- INFORMACIÓN -->
-                <div>
-
-                    <span class="eyebrow">
-                        PRUEBA ANTES DE ELEGIR
-                    </span>
-
-                    <h2>
-                        Descubre. Siente.<br>
-                        Decide.
-                    </h2>
-
-                    <p>
-                        Conoce distintas fragancias a través
-                        de una selección de muestras.
-
-                        Próximamente podrás transformar
-                        tu experiencia en crédito para
-                        una compra.
-                    </p>
-
-                    <a
-                        class="button secondary"
-                        href="./pages/discovery/discovery.html"
-                    >
-                        Personalizar mi Discovery Box →
-                    </a>
-
-                </div>
-
-            </div>
-
-        </section>
-
-        <!-- ======================================
-             ESSENZIA MATCH
-        ====================================== -->
-
-        <section
-            class="match section"
-            id="match"
-        >
-
-            <div class="container match-content">
-
-                <span class="eyebrow">
-                    ENCUENTRA TU FRAGANCIA IDEAL
-                </span>
-
-                <h2>
-                    ¿No sabes qué perfume elegir?
-                </h2>
-
-                <p>
-                    Essenzia Match te ayudará a descubrir
-                    las fragancias más compatibles con tu
-                    personalidad, clima y preferencias.
-                </p>
-
-                <a class="button" href="./pages/match/match.html">
-                    Descubrir mi Essenzia Match →
-                </a>
-
-            </div>
-
-        </section>
+            Funcionalidad pendiente para una futura versión.
+            Sus archivos se conservan en el proyecto.
+        -->
 
     </main>
 
-    <!-- ==========================================
+    <!-- =====================================================
          PIE DE PÁGINA
-    ========================================== -->
+    ====================================================== -->
 
-    <footer class="footer">
+    <!-- =====================================================
+     PIE DE PÁGINA - ESSENZIA
+====================================================== -->
 
-        <div class="container footer-grid">
+<footer class="footer footer-premium">
 
-            <!-- MARCA -->
-            <div>
+    <div class="container footer-grid">
 
-                <a
-                    class="brand"
-                    href="#inicio"
-                >
-                    Essenzia<span>.</span>
-                </a>
+        <!-- IDENTIDAD DE MARCA -->
 
-                <p>
-                    El arte de encontrar tu esencia.
-                </p>
+        <div class="footer-brand">
 
-            </div>
+            <a class="brand" href="./index.html">
 
-            <!-- ENLACES -->
-            <div>
+                Essenzia<span>.</span>
 
-                <strong>
-                    Explorar
-                </strong>
+            </a>
 
-                <a href="#catalogo">
-                    Perfumes
-                </a>
+            <p class="footer-slogan">
 
-                <a href="./pages/discovery/discovery.html">
-                    Discovery Box
-                </a>
+                El arte de encontrar tu esencia.
 
-                <a href="./pages/match/match.html">
-                    Essenzia Match
-                </a>
+            </p>
 
-            </div>
+            <p>
 
-            <!-- INFORMACIÓN -->
-            <div>
+                Perfumería de diseñador, árabe y de nicho.
+                Descubre fragancias que cuentan tu historia.
 
-                <strong>
-                    Información
-                </strong>
-
-                <p>
-                    Contacto y políticas:
-                    próximamente.
-                </p>
-
-                <p>
-                    Chile · Precios referenciales en CLP
-                </p>
-
-            </div>
+            </p>
 
         </div>
 
-        <p class="copyright">
-            © 2026 Essenzia. Prototipo académico.
-        </p>
+        <!-- EXPLORAR -->
 
-    </footer>
+        <div class="footer-column">
 
-    <!-- ==========================================
-         VENTANA DEL CARRITO
-    ========================================== -->
+            <strong>Explorar</strong>
+
+            <a href="./index.html">
+                Inicio
+            </a>
+
+            <a href="./index.html?genero=#catalogo">
+                Todos los perfumes
+            </a>
+
+            <a href="./index.html?genero=mujer#catalogo">
+                Perfumes de mujer
+            </a>
+
+            <a href="./index.html?genero=hombre#catalogo">
+                Perfumes de hombre
+            </a>
+
+            <a href="./index.html?genero=unisex#catalogo">
+                Perfumes unisex
+            </a>
+
+        </div>
+
+        <!-- EXPERIENCIA DEL CLIENTE -->
+
+        <div class="footer-column">
+
+            <strong>Tu experiencia</strong>
+
+            <a href="./pages/match/match.html">
+                Essenzia Match
+            </a>
+
+            <a
+                id="footer-account"
+                href="./pages/auth/login.html"
+            >
+                Mi cuenta
+            </a>
+
+            <a href="./index.html?carrito=1">
+                Mi carrito
+            </a>
+
+            <a href="#categorias">
+                Explorar categorías
+            </a>
+
+        </div>
+
+        <!-- INFORMACIÓN -->
+
+        <div class="footer-column">
+
+            <strong>Información</strong>
+
+            <p>Chile · Precios en CLP</p>
+
+            <div class="footer-payment">
+
+                <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.6"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                >
+                    <rect
+                        x="2"
+                        y="5"
+                        width="20"
+                        height="14"
+                        rx="3"
+                    />
+
+                    <path d="M2 10h20"/>
+
+                    <path d="M6 15h4"/>
+
+                </svg>
+
+                <span>Mercado Pago</span>
+
+            </div>
+
+            <p class="footer-test-notice">
+
+                Plataforma académica.
+                Pagos en entorno de pruebas.
+
+            </p>
+
+        </div>
+
+    </div>
+
+    <!-- DERECHOS -->
+
+    <div class="footer-bottom">
+
+        <div class="container footer-bottom-content">
+
+            <p>
+
+                © 2026 Essenzia. Prototipo académico.
+
+            </p>
+
+            <p>
+
+                Diseñado para descubrir tu esencia.
+
+            </p>
+
+        </div>
+
+    </div>
+
+</footer>
+
+    <!-- =====================================================
+         CARRITO DE COMPRAS
+
+         Se conservan los identificadores utilizados por
+         main.js y el proceso de checkout.
+    ====================================================== -->
 
     <dialog
         id="cart-dialog"
         aria-labelledby="cart-title"
     >
 
+        <!-- ENCABEZADO DEL CARRITO -->
+
         <div class="dialog-top">
 
             <h2 id="cart-title">
+
                 Tu carrito
+
             </h2>
 
             <button
@@ -736,21 +1097,86 @@
                 id="close-cart"
                 aria-label="Cerrar carrito"
             >
+
                 ✕
+
             </button>
 
         </div>
 
-        <!-- PRODUCTOS DEL CARRITO -->
+        <!-- PRODUCTOS -->
+
         <div id="cart-items"></div>
 
         <!-- TOTAL -->
+
         <p id="cart-total"></p>
 
-        <p class="hint">
-            Checkout y pagos reales se
-            implementarán posteriormente.
-        </p>
+        <!-- ACCIONES DEL CHECKOUT -->
+
+        <div
+            class="checkout-actions"
+            style="
+                display: flex;
+                flex-direction: column;
+                gap: 12px;
+                margin-top: 20px;
+            "
+        >
+
+            <button
+                type="button"
+                id="checkout-button"
+                class="button checkout-button"
+                style="
+                    width: 100%;
+                    padding: 15px 20px;
+                    background-color: #009ee3;
+                    color: #ffffff;
+                    border: none;
+                    border-radius: 8px;
+                    font-size: 15px;
+                    font-weight: 600;
+                    cursor: pointer;
+                    text-align: center;
+                    transition: background-color 0.2s ease;
+                "
+            >
+
+                Finalizar compra →
+
+            </button>
+
+            <p
+                class="hint"
+                style="
+                    margin: 0;
+                    text-align: center;
+                    font-size: 12px;
+                    line-height: 1.5;
+                "
+            >
+
+                Serás redirigido a Mercado Pago
+                para completar el proceso de pago.
+
+            </p>
+
+            <p
+                class="hint"
+                style="
+                    margin: 0;
+                    text-align: center;
+                    font-size: 12px;
+                "
+            >
+
+                Integración en entorno de pruebas.
+                No se realizarán cobros reales.
+
+            </p>
+
+        </div>
 
     </dialog>
 

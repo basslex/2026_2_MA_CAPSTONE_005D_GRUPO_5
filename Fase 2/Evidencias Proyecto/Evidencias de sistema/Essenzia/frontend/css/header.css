@@ -1,0 +1,747 @@
+
+/* =====================================================
+   ESSENZIA - ENCABEZADO REUTILIZABLE
+   Archivo: frontend/css/header.css
+===================================================== */
+
+.ez-header {
+
+    --ez-dark: #181818;
+    --ez-green: #173d39;
+    --ez-gold: #c5a879;
+    --ez-cream: #f7f5f1;
+
+    background: var(--ez-dark);
+    color: #ffffff;
+    position: relative;
+    z-index: 100;
+
+    font-family: "Inter", sans-serif;
+}
+
+.ez-header *,
+.ez-header *::before,
+.ez-header *::after {
+    box-sizing: border-box;
+}
+
+.ez-header a {
+    text-decoration: none;
+}
+
+.ez-header button,
+.ez-header input {
+    font-family: inherit;
+}
+
+/* =====================================================
+   1. DISTRIBUCIÓN PRINCIPAL
+===================================================== */
+
+.ez-header-main {
+
+    max-width: 1440px;
+    width: 92%;
+
+    margin: 0 auto;
+    padding: 20px 0;
+
+    display: grid;
+
+    grid-template-columns:
+        250px
+        minmax(220px, 1fr)
+        auto;
+
+    align-items: center;
+    gap: 38px;
+}
+
+/* =====================================================
+   2. LOGO
+===================================================== */
+
+.ez-brand {
+    display: block;
+    width: fit-content;
+}
+
+.ez-brand img {
+
+    display: block;
+
+    width: 250px;
+    max-width: 100%;
+
+    height: 82px;
+
+    object-fit: contain;
+}
+
+/* =====================================================
+   3. BUSCADOR
+===================================================== */
+
+.ez-search {
+    position: relative;
+    min-width: 0;
+}
+
+.ez-search-field {
+
+    display: flex;
+    align-items: center;
+
+    gap: 12px;
+    padding: 0 16px;
+
+    min-height: 52px;
+
+    background: #262626;
+
+    border: 1px solid #66583f;
+    border-radius: 6px;
+
+    transition:
+        border-color 0.2s ease,
+        box-shadow 0.2s ease;
+}
+
+.ez-search-field:focus-within {
+
+    border-color: var(--ez-gold);
+
+    box-shadow:
+        0 0 0 3px rgba(197, 168, 121, 0.12);
+}
+
+.ez-search-field svg {
+
+    width: 21px;
+    height: 21px;
+
+    color: var(--ez-gold);
+
+    flex-shrink: 0;
+}
+
+.ez-search-field input {
+
+    width: 100%;
+    min-width: 0;
+
+    padding: 14px 0;
+
+    border: none;
+    outline: none;
+
+    background: transparent;
+    color: #ffffff;
+
+    font-size: 14px;
+}
+
+.ez-search-field input::placeholder {
+    color: #c2bcb1;
+}
+
+/* =====================================================
+   4. ACCIONES DEL ENCABEZADO
+===================================================== */
+
+.ez-header-actions {
+
+    display: flex;
+    align-items: center;
+    gap: 20px;
+}
+
+.ez-account,
+.ez-bag {
+
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    gap: 10px;
+
+    color: #ffffff;
+
+    transition: color 0.2s ease;
+}
+
+.ez-account:hover,
+.ez-bag:hover {
+    color: var(--ez-gold);
+}
+
+.ez-account svg,
+.ez-bag svg {
+
+    width: 25px;
+    height: 25px;
+
+    color: var(--ez-gold);
+
+    flex-shrink: 0;
+}
+
+/* =====================================================
+   5. MI CUENTA
+===================================================== */
+
+.ez-account {
+
+    padding: 10px 14px;
+
+    border: 1px solid var(--ez-gold);
+    border-radius: 7px;
+
+    background: #26221a;
+
+    transition: background 0.2s ease;
+}
+
+.ez-account:hover {
+    background: #393124;
+}
+
+.ez-account-text {
+
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+
+    min-width: 0;
+}
+
+.ez-account-text small {
+
+    font-size: 10px;
+    color: #c5b89f;
+}
+
+.ez-account-text strong {
+
+    display: block;
+
+    max-width: 145px;
+
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+
+    font-size: 13px;
+    font-weight: 600;
+}
+
+/* =====================================================
+   6. BOLSA
+===================================================== */
+
+.ez-bag {
+
+    font-size: 13px;
+    font-weight: 600;
+
+    white-space: nowrap;
+}
+
+.ez-bag strong {
+
+    min-width: 25px;
+    height: 25px;
+
+    padding: 0 6px;
+
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    background: var(--ez-green);
+    color: #ffffff;
+
+    border-radius: 50%;
+
+    font-size: 12px;
+}
+
+/* =====================================================
+   7. NAVEGACIÓN
+===================================================== */
+
+.ez-nav {
+
+    border-top:
+        1px solid rgba(197, 168, 121, 0.2);
+}
+
+.ez-nav-inner {
+
+    max-width: 1440px;
+    width: 92%;
+
+    margin: 0 auto;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    gap: 32px;
+}
+
+.ez-nav a {
+
+    position: relative;
+
+    display: block;
+
+    padding: 18px 0;
+
+    color: #e4cda7;
+
+    font-size: 13px;
+    font-weight: 600;
+
+    white-space: nowrap;
+
+    transition: color 0.2s ease;
+}
+
+.ez-nav a:hover,
+.ez-nav a.ez-nav-active {
+    color: #ffffff;
+}
+
+.ez-nav a::after {
+
+    content: "";
+
+    position: absolute;
+
+    bottom: 10px;
+    left: 0;
+
+    width: 0;
+    height: 1px;
+
+    background: var(--ez-gold);
+
+    transition: width 0.2s ease;
+}
+
+.ez-nav a:hover::after,
+.ez-nav a.ez-nav-active::after {
+    width: 100%;
+}
+
+.ez-nav .ez-match-link {
+    color: #e5c88d;
+}
+
+/* =====================================================
+   8. PANEL DE RESULTADOS
+===================================================== */
+
+.ez-search-results {
+
+    position: absolute;
+
+    top: calc(100% + 10px);
+    left: 0;
+    right: 0;
+
+    z-index: 150;
+
+    background: #ffffff;
+    color: #181818;
+
+    border: 1px solid #e4ddd1;
+    border-radius: 9px;
+
+    box-shadow:
+        0 15px 40px rgba(0, 0, 0, 0.18);
+
+    max-height: 470px;
+
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+.ez-search-results[hidden] {
+    display: none !important;
+}
+
+.ez-search-heading {
+
+    padding: 15px 18px;
+
+    background: #f7f5f1;
+
+    border-bottom: 1px solid #e8e3da;
+
+    color: #81735d;
+
+    font-size: 11px;
+    font-weight: 700;
+
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+
+/* =====================================================
+   9. PRODUCTOS DEL BUSCADOR
+===================================================== */
+
+.ez-search-item {
+
+    display: grid;
+
+    grid-template-columns:
+        58px
+        minmax(0, 1fr)
+        auto;
+
+    align-items: center;
+    gap: 14px;
+
+    padding: 13px 16px;
+
+    border-bottom: 1px solid #eeeae3;
+
+    color: #181818;
+
+    transition: background 0.2s ease;
+}
+
+.ez-search-item:last-child {
+    border-bottom: none;
+}
+
+.ez-search-item:hover,
+.ez-search-item:focus-visible {
+    background: #f5f2ec;
+}
+
+.ez-search-item img {
+
+    width: 58px;
+    height: 65px;
+
+    object-fit: contain;
+
+    background: #f4f1eb;
+
+    border-radius: 5px;
+}
+
+.ez-search-info {
+
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+
+    min-width: 0;
+}
+
+.ez-search-info small {
+
+    color: #81776a;
+
+    font-size: 11px;
+}
+
+.ez-search-info strong {
+
+    color: #181818;
+
+    font-size: 13px;
+    line-height: 1.4;
+}
+
+.ez-search-price {
+
+    color: var(--ez-green);
+
+    font-size: 13px;
+
+    white-space: nowrap;
+}
+
+.ez-stock-available {
+
+    color: #166534;
+
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.ez-stock-empty {
+
+    color: #b91c1c;
+
+    font-size: 11px;
+    font-weight: 600;
+}
+
+/* =====================================================
+   10. MENSAJES DEL BUSCADOR
+===================================================== */
+
+.ez-search-message {
+
+    padding: 24px 18px;
+
+    text-align: center;
+
+    color: #69645b;
+
+    font-size: 13px;
+}
+
+.ez-search-message strong {
+
+    display: block;
+
+    margin-bottom: 8px;
+
+    color: var(--ez-green);
+}
+
+.ez-search-message p {
+    margin: 0;
+    line-height: 1.6;
+}
+
+.ez-search-hint {
+
+    margin: 0;
+    padding: 12px;
+
+    text-align: center;
+
+    color: #81776a;
+
+    font-size: 11px;
+}
+
+/* =====================================================
+   11. ACCESIBILIDAD
+===================================================== */
+
+.ez-header a:focus-visible,
+.ez-header button:focus-visible {
+
+    outline: 2px solid var(--ez-gold);
+
+    outline-offset: 4px;
+}
+
+/* =====================================================
+   12. MENÚ MÓVIL
+===================================================== */
+
+.ez-menu-toggle {
+
+    display: none;
+
+    border: 1px solid var(--ez-gold);
+    border-radius: 5px;
+
+    background: transparent;
+
+    color: var(--ez-gold);
+
+    width: 42px;
+    height: 42px;
+
+    font-size: 21px;
+
+    cursor: pointer;
+}
+
+/* =====================================================
+   13. TABLETS
+===================================================== */
+
+@media (max-width: 1100px) {
+
+    .ez-header-main {
+
+        grid-template-columns:
+            190px
+            minmax(160px, 1fr)
+            auto;
+
+        gap: 20px;
+    }
+
+    .ez-brand img {
+        width: 190px;
+        height: 70px;
+    }
+
+    .ez-header-actions {
+        gap: 14px;
+    }
+
+    .ez-nav-inner {
+        gap: 23px;
+    }
+}
+
+/* =====================================================
+   14. DISPOSITIVOS MÓVILES
+===================================================== */
+
+@media (max-width: 760px) {
+
+    .ez-header-main {
+
+        width: 94%;
+
+        padding: 12px 0;
+
+        grid-template-columns:
+            auto
+            minmax(0, 1fr)
+            auto;
+
+        gap: 12px;
+    }
+
+    .ez-menu-toggle {
+
+        display: block;
+
+        grid-column: 1;
+        grid-row: 1;
+    }
+
+    .ez-brand {
+
+        grid-column: 2;
+        grid-row: 1;
+    }
+
+    .ez-brand img {
+
+        width: 170px;
+        height: 60px;
+    }
+
+    .ez-header-actions {
+
+        grid-column: 3;
+        grid-row: 1;
+
+        gap: 10px;
+    }
+
+    .ez-account {
+        padding: 8px;
+    }
+
+    .ez-account-text,
+    .ez-bag > span {
+        display: none;
+    }
+
+    .ez-account svg,
+    .ez-bag svg {
+
+        width: 22px;
+        height: 22px;
+    }
+
+    .ez-bag {
+        gap: 5px;
+    }
+
+    .ez-search {
+
+        grid-column: 1 / -1;
+        grid-row: 2;
+    }
+
+    .ez-search-field {
+        min-height: 46px;
+    }
+
+    .ez-nav {
+        display: none;
+    }
+
+    .ez-nav.ez-nav-open {
+        display: block;
+    }
+
+    .ez-nav-inner {
+
+        display: flex;
+        flex-direction: column;
+
+        align-items: stretch;
+
+        gap: 0;
+
+        padding: 8px 0 16px;
+    }
+
+    .ez-nav a {
+
+        padding: 13px 10px;
+
+        border-bottom:
+            1px solid rgba(197, 168, 121, 0.1);
+    }
+
+    .ez-nav a::after {
+        display: none;
+    }
+
+    .ez-search-results {
+        max-height: 360px;
+    }
+}
+
+/* =====================================================
+   15. CELULARES PEQUEÑOS
+===================================================== */
+
+@media (max-width: 380px) {
+
+    .ez-header-main {
+        gap: 8px;
+    }
+
+    .ez-brand img {
+        width: 125px;
+    }
+
+    .ez-header-actions {
+        gap: 7px;
+    }
+
+    .ez-search-item {
+
+        grid-template-columns:
+            44px
+            minmax(0, 1fr)
+            auto;
+
+        gap: 8px;
+
+        padding: 10px;
+    }
+
+    .ez-search-item img {
+
+        width: 44px;
+        height: 55px;
+    }
+
+    .ez-search-price {
+        font-size: 11px;
+    }
+}

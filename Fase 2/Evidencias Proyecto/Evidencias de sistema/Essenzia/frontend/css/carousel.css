@@ -1,0 +1,542 @@
+
+/* =====================================================
+   ESSENZIA - CARRUSEL PRINCIPAL
+   Archivo: frontend/css/carousel.css
+===================================================== */
+
+/* 1. CONTENEDOR PRINCIPAL */
+
+.ez-carousel {
+    position: relative;
+    width: 100%;
+    overflow: hidden;
+    isolation: isolate;
+    background: #eee5d8;
+}
+
+.ez-carousel *,
+.ez-carousel *::before,
+.ez-carousel *::after {
+    box-sizing: border-box;
+}
+
+.ez-carousel-track {
+    position: relative;
+    width: 100%;
+    height: clamp(440px, 36vw, 650px);
+}
+
+/* 2. DIAPOSITIVAS */
+
+.ez-carousel-slide {
+    --slide-bg: #eee5d8;
+    --slide-text: #173d39;
+    --slide-muted: #514a40;
+    --slide-accent: #8a6638;
+
+    position: absolute;
+    inset: 0;
+    display: grid;
+    grid-template-columns: 44% 56%;
+    background: var(--slide-bg);
+    color: var(--slide-text);
+
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+
+    transition:
+        opacity 800ms ease,
+        visibility 800ms ease;
+}
+
+.ez-carousel-slide.is-active {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    z-index: 1;
+}
+
+/* 3. IDENTIDAD VISUAL DE CADA BANNER */
+
+.ez-slide-principal {
+    --slide-bg: #eee5d8;
+    --slide-text: #173d39;
+    --slide-muted: #62594e;
+    --slide-accent: #89643a;
+}
+
+.ez-slide-arabes {
+    --slide-bg: #28190f;
+    --slide-text: #fff5e5;
+    --slide-muted: #dfc8ac;
+    --slide-accent: #d9b77d;
+}
+
+.ez-slide-nicho {
+    --slide-bg: #082b28;
+    --slide-text: #f9f5ec;
+    --slide-muted: #c5d7d1;
+    --slide-accent: #d4b47d;
+}
+
+.ez-slide-match {
+    --slide-bg: #efdbd4;
+    --slide-text: #173d39;
+    --slide-muted: #66534e;
+    --slide-accent: #8c594e;
+}
+
+/* 4. CONTENIDO TEXTUAL */
+
+.ez-slide-content {
+    position: relative;
+    z-index: 2;
+
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+
+    padding: 48px clamp(40px, 6vw, 115px);
+}
+
+.ez-slide-eyebrow {
+    display: block;
+    margin-bottom: 20px;
+
+    font-family: "Inter", sans-serif;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 3px;
+    line-height: 1.6;
+    text-transform: uppercase;
+
+    color: var(--slide-accent);
+}
+
+.ez-slide-title {
+    margin: 0 0 22px;
+
+    font-family: "Playfair Display", Georgia, serif;
+    font-size: clamp(38px, 4.2vw, 76px);
+    font-weight: 500;
+    line-height: 1.08;
+    letter-spacing: -1.5px;
+
+    color: var(--slide-text);
+}
+
+.ez-slide-description {
+    max-width: 440px;
+    margin: 0 0 30px;
+
+    font-family: "Inter", sans-serif;
+    font-size: clamp(14px, 1.1vw, 17px);
+    line-height: 1.8;
+
+    color: var(--slide-muted);
+}
+
+/* 5. BOTONES */
+
+.ez-slide-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+
+    min-height: 52px;
+    padding: 15px 26px;
+
+    background: #173d39;
+    color: #ffffff;
+
+    border: 1px solid transparent;
+    border-radius: 4px;
+
+    font-family: "Inter", sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+
+    transition:
+        background 250ms ease,
+        transform 250ms ease,
+        box-shadow 250ms ease;
+}
+
+.ez-slide-button:hover {
+    background: #24534d;
+    color: #ffffff;
+    transform: translateY(-2px);
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.12);
+}
+
+.ez-slide-button span {
+    font-size: 18px;
+    transition: transform 250ms ease;
+}
+
+.ez-slide-button:hover span {
+    transform: translateX(4px);
+}
+
+.ez-slide-arabes .ez-slide-button,
+.ez-slide-nicho .ez-slide-button {
+    background: #d4b47d;
+    color: #201b15;
+}
+
+.ez-slide-arabes .ez-slide-button:hover,
+.ez-slide-nicho .ez-slide-button:hover {
+    background: #ead0a1;
+    color: #201b15;
+}
+
+/* 6. IMÁGENES */
+
+.ez-slide-media {
+    position: relative;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+}
+
+.ez-slide-media img {
+    display: block;
+    width: 100%;
+    height: 100%;
+
+    object-fit: cover;
+    object-position: center;
+
+    transform: scale(1.035);
+    transition: transform 6s ease-out;
+}
+
+.ez-carousel-slide.is-active .ez-slide-media img {
+    transform: scale(1);
+}
+
+.ez-slide-principal .ez-slide-media img {
+    object-position: 65% center;
+}
+
+.ez-slide-media::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+
+    background: linear-gradient(
+        90deg,
+        var(--slide-bg) 0%,
+        transparent 15%
+    );
+
+    pointer-events: none;
+}
+
+/* 7. ANIMACIONES DEL CONTENIDO */
+
+.ez-carousel-slide.is-active .ez-slide-eyebrow {
+    animation: ez-slide-enter 650ms ease both;
+}
+
+.ez-carousel-slide.is-active .ez-slide-title {
+    animation: ez-slide-enter 750ms ease 100ms both;
+}
+
+.ez-carousel-slide.is-active .ez-slide-description {
+    animation: ez-slide-enter 750ms ease 200ms both;
+}
+
+.ez-carousel-slide.is-active .ez-slide-button {
+    animation: ez-slide-enter 750ms ease 300ms both;
+}
+
+@keyframes ez-slide-enter {
+    from {
+        opacity: 0;
+        transform: translateY(18px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* 8. FLECHAS DE NAVEGACIÓN */
+
+.ez-carousel-arrow {
+    position: absolute;
+    top: 50%;
+    z-index: 5;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 44px;
+    height: 44px;
+
+    padding: 0;
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    border-radius: 50%;
+
+    background: rgba(20, 20, 20, 0.35);
+    color: #ffffff;
+
+    cursor: pointer;
+    transform: translateY(-50%);
+    backdrop-filter: blur(8px);
+
+    transition: background 250ms ease;
+}
+
+.ez-carousel-arrow:hover {
+    background: rgba(20, 20, 20, 0.75);
+}
+
+.ez-carousel-prev {
+    left: 18px;
+}
+
+.ez-carousel-next {
+    right: 18px;
+}
+
+.ez-carousel-arrow svg {
+    width: 22px;
+    height: 22px;
+}
+
+/* 9. INDICADORES INFERIORES */
+
+.ez-carousel-controls {
+    position: absolute;
+    bottom: 20px;
+    left: 50%;
+    z-index: 5;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+
+    padding: 6px 14px;
+
+    background: rgba(15, 15, 15, 0.35);
+    border-radius: 30px;
+
+    backdrop-filter: blur(8px);
+    transform: translateX(-50%);
+}
+
+.ez-carousel-dot {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 24px;
+    height: 30px;
+
+    padding: 0;
+    border: none;
+    background: transparent;
+
+    cursor: pointer;
+}
+
+.ez-carousel-dot::before {
+    content: "";
+    display: block;
+
+    width: 8px;
+    height: 8px;
+
+    background: rgba(255, 255, 255, 0.55);
+    border-radius: 20px;
+
+    transition:
+        width 300ms ease,
+        background 300ms ease;
+}
+
+.ez-carousel-dot.is-active::before {
+    width: 24px;
+    background: #ffffff;
+}
+
+/* 10. BOTÓN PAUSAR / REPRODUCIR */
+
+.ez-carousel-pause {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 32px;
+    height: 32px;
+
+    padding: 0;
+    margin-left: 4px;
+
+    border: none;
+    border-radius: 50%;
+
+    background: transparent;
+    color: #ffffff;
+
+    font-size: 14px;
+    cursor: pointer;
+}
+
+.ez-carousel-pause:hover {
+    background: rgba(255, 255, 255, 0.18);
+}
+
+/* 11. ACCESIBILIDAD */
+
+.ez-carousel button:focus-visible,
+.ez-carousel a:focus-visible {
+    outline: 3px solid #d4af37;
+    outline-offset: 4px;
+}
+
+/* 12. TABLETS */
+
+@media (max-width: 1100px) {
+    .ez-carousel-track {
+        height: 480px;
+    }
+
+    .ez-carousel-slide {
+        grid-template-columns: 46% 54%;
+    }
+
+    .ez-slide-content {
+        padding: 45px 60px;
+    }
+
+    .ez-slide-title {
+        font-size: clamp(34px, 4.5vw, 52px);
+    }
+
+    .ez-slide-eyebrow {
+        letter-spacing: 2px;
+    }
+}
+
+/* 13. DISPOSITIVOS MÓVILES */
+
+@media (max-width: 767px) {
+    .ez-carousel-track {
+        height: 650px;
+    }
+
+    .ez-carousel-slide {
+        grid-template-columns: 1fr;
+        grid-template-rows: 310px 1fr;
+    }
+
+    .ez-slide-media {
+        grid-row: 1;
+    }
+
+    .ez-slide-content {
+        grid-row: 2;
+
+        align-items: center;
+        justify-content: center;
+
+        padding: 20px 25px 65px;
+        text-align: center;
+    }
+
+    .ez-slide-media::after {
+        background: linear-gradient(
+            0deg,
+            var(--slide-bg),
+            transparent 20%
+        );
+    }
+
+    .ez-slide-eyebrow {
+        margin-bottom: 12px;
+        font-size: 10px;
+        letter-spacing: 2px;
+    }
+
+    .ez-slide-title {
+        margin-bottom: 14px;
+        font-size: clamp(32px, 7vw, 44px);
+        letter-spacing: -0.5px;
+    }
+
+    .ez-slide-description {
+        margin-bottom: 20px;
+        font-size: 14px;
+        line-height: 1.6;
+    }
+
+    .ez-slide-button {
+        min-height: 46px;
+        padding: 12px 20px;
+        font-size: 12px;
+    }
+
+    .ez-carousel-arrow {
+        top: 155px;
+        width: 38px;
+        height: 38px;
+    }
+
+    .ez-carousel-prev {
+        left: 10px;
+    }
+
+    .ez-carousel-next {
+        right: 10px;
+    }
+
+    .ez-carousel-controls {
+        bottom: 14px;
+    }
+}
+
+/* 14. PANTALLAS PEQUEÑAS */
+
+@media (max-width: 380px) {
+    .ez-carousel-track {
+        height: 680px;
+    }
+
+    .ez-carousel-slide {
+        grid-template-rows: 270px 1fr;
+    }
+
+    .ez-carousel-arrow {
+        top: 135px;
+    }
+
+    .ez-slide-content {
+        padding-left: 18px;
+        padding-right: 18px;
+    }
+}
+
+/* 15. PREFERENCIAS DE MOVIMIENTO REDUCIDO */
+
+@media (prefers-reduced-motion: reduce) {
+    .ez-carousel *,
+    .ez-carousel *::before,
+    .ez-carousel *::after {
+        animation: none !important;
+        transition: none !important;
+    }
+
+    .ez-slide-media img {
+        transform: none !important;
+    }
+}

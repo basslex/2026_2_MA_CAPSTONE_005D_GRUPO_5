@@ -1,0 +1,29 @@
+
+{
+  "name": "essenzia",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Essenzia - Plataforma e-commerce de perfumería",
+  "type": "commonjs",
+  "scripts": {
+    "setup": "npm --prefix backend ci",
+    "start": "npm --prefix backend start",
+    "dev": "npm --prefix backend run dev",
+    "db:init": "npm --prefix backend run db:init",
+    "db:setup": "npm --prefix backend run db:setup",
+    "db:backup": "npm --prefix backend run db:backup",
+    "check": "npm --prefix backend run check",
+    "audit": "npm --prefix backend audit"
+  },
+  "engines": {
+    "node": ">=24.0.0 <25",
+    "npm": ">=11.0.0 <12"
+  },
+  "keywords": [
+    "essenzia",
+    "perfumeria",
+    "ecommerce",
+    "capstone"
+  ],
+  "license": "ISC"
+}
