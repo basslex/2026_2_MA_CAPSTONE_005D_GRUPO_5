@@ -1,9 +1,9 @@
-
 <!DOCTYPE html>
 <html lang="es">
 
 <head>
     <meta charset="UTF-8">
+
     <meta
         name="viewport"
         content="width=device-width, initial-scale=1.0"
@@ -30,13 +30,20 @@
 <body>
 
     <header class="auth-header">
-        <a href="../../index.html" aria-label="Volver a Essenzia">
+
+        <a
+            href="../../index.html"
+            aria-label="Volver a Essenzia"
+        >
+
             <img
                 src="../../img/logo-essenzia.jpg"
                 alt="Essenzia"
                 class="auth-logo"
             >
+
         </a>
+
     </header>
 
     <main class="auth-main">
@@ -54,7 +61,10 @@
                 fragancias favoritas y tu lista de deseos.
             </p>
 
-            <form id="login-form" class="auth-form">
+            <form
+                id="login-form"
+                class="auth-form"
+            >
 
                 <label for="login-email">
                     Correo electrónico
@@ -66,6 +76,7 @@
                     name="email"
                     placeholder="correo@ejemplo.com"
                     autocomplete="email"
+                    maxlength="254"
                     required
                 >
 
@@ -81,6 +92,14 @@
                     autocomplete="current-password"
                     required
                 >
+
+                <div class="auth-forgot">
+
+                    <a href="./recuperar-password.html">
+                        ¿Olvidaste tu contraseña?
+                    </a>
+
+                </div>
 
                 <p
                     id="auth-message"
@@ -99,10 +118,13 @@
             </form>
 
             <p class="auth-switch">
+
                 ¿Todavía no tienes una cuenta?
+
                 <a href="./registro.html">
                     Regístrate
                 </a>
+
             </p>
 
             <div class="auth-divider">

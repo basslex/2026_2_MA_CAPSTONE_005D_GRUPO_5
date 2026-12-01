@@ -22,15 +22,13 @@ const {
 } = require("./auth-routes.js");
 
 const router = express.Router();
+const {
+    protegerEscritura
+} = require("../config/seguridad.js");
 
 // =====================================================
 // ORÍGENES AUTORIZADOS
 // =====================================================
-
-const ORIGENES_PERMITIDOS = new Set([
-    "http://localhost:5500",
-    "http://127.0.0.1:5500"
-]);
 
 // =====================================================
 // PROTECCIÓN DE RUTAS ADMINISTRATIVAS
@@ -43,26 +41,8 @@ router.use(
 );
 
 // Verificar el origen de las modificaciones.
-router.use((req, res, next) => {
-    if (
-        ["GET", "HEAD", "OPTIONS"].includes(req.method)
-    ) {
-        return next();
-    }
-
-    const origen = req.get("Origin");
-
-    if (
-        !origen ||
-        !ORIGENES_PERMITIDOS.has(origen)
-    ) {
-        return res.status(403).json({
-            error: "Origen no autorizado."
-        });
-    }
-
-    next();
-});
+router.use(protegerEscritura); 
+  
 
 // =====================================================
 // CONSULTAR INVENTARIO

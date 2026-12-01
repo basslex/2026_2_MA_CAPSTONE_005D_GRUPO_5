@@ -22,7 +22,7 @@
         rel="stylesheet"
         href="../../css/style.css"
     >
-
+<link rel="stylesheet" href="../../css/favoritos.css">
     <!-- FUENTES -->
     <link
         rel="preconnect"
@@ -46,6 +46,10 @@
         src="../../js/detalle.js"
     ></script>
 
+    <link rel="stylesheet" href="../../css/header.css">
+
+<script type="module" src="../../js/components/header.js"></script>
+
 </head>
 
 <body>
@@ -59,40 +63,8 @@
     </div>
 
 
-    <!-- =====================================
-         ENCABEZADO
-    ====================================== -->
-
-    <header class="header">
-
-        <div class="container header-main">
-
-            <!-- LOGO ESSENZIA -->
-            <a
-                class="brand brand-logo"
-                href="../../index.html"
-                aria-label="Essenzia - Ir al inicio"
-            >
-
-                <img
-                    class="logo-img"
-                    src="../../img/logo-essenzia.jpg"
-                    alt="Logo de Essenzia"
-                >
-
-            </a>
-
-            <!-- REGRESAR AL CATÁLOGO -->
-            <a
-                class="button secondary"
-                href="../../index.html#catalogo"
-            >
-                ← Volver al catálogo
-            </a>
-
-        </div>
-
-    </header>
+<!-- ENCABEZADO REUTILIZABLE ESSENZIA -->
+<div id="essenzia-header"></div>
 
 
     <!-- =====================================

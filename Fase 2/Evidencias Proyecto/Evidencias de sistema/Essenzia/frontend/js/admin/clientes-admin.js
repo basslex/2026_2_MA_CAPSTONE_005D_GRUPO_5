@@ -1,154 +1,228 @@
-
 /* =====================================================
    ESSENZIA - GESTIÓN DE CLIENTES
-   Archivo: frontend/js/admin/clientes-admin.js
+   frontend/js/admin/clientes-admin.js
 
-   PROTOTIPO ACADÉMICO
-   - Clientes de demostración
-   - Búsqueda y filtros
-   - Ficha de cliente
-   - Historial de compras
-   - Sin conexión a SQLite
+   Conexión real con SQLite mediante API REST.
 ===================================================== */
 
 const $ = selector => document.querySelector(selector);
+
+const API_URL =
+    window.location.port === "5500"
+        ? `${window.location.protocol}//${window.location.hostname}:3000`
+        : window.location.origin;
+
+const API_CLIENTES = `${API_URL}/api/admin/clientes`;
+
+let clientes = [];
+let indicadores = null;
+let cargando = false;
+let errorCarga = false;
+
+// =====================================================
+// 1. UTILIDADES
+// =====================================================
 
 const CLP = numero => new Intl.NumberFormat("es-CL", {
     style: "currency",
     currency: "CLP",
     maximumFractionDigits: 0
-}).format(numero);
+}).format(Number(numero) || 0);
 
 function escapar(valor) {
-    return String(valor ?? "").replace(/[&<>"']/g, caracter => ({
-        "&": "&amp;",
-        "<": "&lt;",
-        ">": "&gt;",
-        '"': "&quot;",
-        "'": "&#39;"
-    })[caracter]);
+
+    return String(valor ?? "").replace(
+        /[&<>"']/g,
+        caracter => ({
+            "&": "&amp;",
+            "<": "&lt;",
+            ">": "&gt;",
+            '"': "&quot;",
+            "'": "&#39;"
+        })[caracter]
+    );
 }
 
-// =====================================================
-// DATOS DE DEMOSTRACIÓN
-// =====================================================
+function normalizar(valor) {
 
-const clientes = [
-    {
-        id: 1,
-        nombre: "Cliente de ejemplo 1",
-        email: "cliente1@example.com",
-        telefono: "+56 9 0000 0001",
-        registro: "2026-10-12",
-        estado: "Activo",
-        pedidos: [
-            {
-                id: "ESS-001",
-                fecha: "2026-11-05",
-                total: 119990,
-                estado: "Aprobado"
-            },
-            {
-                id: "ESS-005",
-                fecha: "2026-10-25",
-                total: 49990,
-                estado: "Aprobado"
-            },
-            {
-                id: "ESS-006",
-                fecha: "2026-10-18",
-                total: 89990,
-                estado: "Aprobado"
-            }
-        ]
-    },
-    {
-        id: 2,
-        nombre: "Cliente de ejemplo 2",
-        email: "cliente2@example.com",
-        telefono: "+56 9 0000 0002",
-        registro: "2026-10-19",
-        estado: "Activo",
-        pedidos: [
-            {
-                id: "ESS-002",
-                fecha: "2026-11-06",
-                total: 49990,
-                estado: "Pendiente"
-            }
-        ]
-    },
-    {
-        id: 3,
-        nombre: "Cliente de ejemplo 3",
-        email: "cliente3@example.com",
-        telefono: "+56 9 0000 0003",
-        registro: "2026-11-02",
-        estado: "Activo",
-        pedidos: []
-    },
-    {
-        id: 4,
-        nombre: "Cliente de ejemplo 4",
-        email: "cliente4@example.com",
-        telefono: "+56 9 0000 0004",
-        registro: "2026-11-04",
-        estado: "Activo",
-        pedidos: [
-            {
-                id: "ESS-004",
-                fecha: "2026-11-08",
-                total: 329990,
-                estado: "Aprobado"
-            }
-        ]
-    }
-];
-
-// =====================================================
-// FUNCIONES AUXILIARES
-// =====================================================
-
-function totalGastado(cliente) {
-    return cliente.pedidos
-        .filter(pedido => pedido.estado === "Aprobado")
-        .reduce((total, pedido) => total + pedido.total, 0);
+    return String(valor ?? "")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase()
+        .trim();
 }
 
-function totalPedidos(cliente) {
-    return cliente.pedidos.length;
-}
+function formatearFecha(fecha) {
 
-function claseEstado(estado) {
-    return {
-        Activo: "activo",
-        Inactivo: "agotado",
-        Aprobado: "activo",
-        Pendiente: "bajo",
-        Rechazado: "agotado"
-    }[estado] || "bajo";
+    if (!fecha) return "Sin pedidos";
+
+    const coincidencia = String(fecha).match(
+        /^(\d{4})-(\d{2})-(\d{2})/
+    );
+
+    if (!coincidencia) return "No disponible";
+
+    const [, anio, mes, dia] = coincidencia;
+
+    return `${dia}/${mes}/${anio}`;
 }
 
 function estadoHTML(estado) {
+
+    const estados = {
+        activo: ["Activo", "activo"],
+        inactivo: ["Inactivo", "agotado"],
+        aprobado: ["Aprobado", "activo"],
+        pendiente: ["Pendiente", "bajo"],
+        rechazado: ["Rechazado", "agotado"],
+        revision: ["En revisión", "bajo"],
+        registrado: ["Registrado", "activo"],
+        invitado: ["Invitado", "bajo"],
+        preparando: ["Preparando", "activo"],
+        enviado: ["Enviado", "activo"],
+        entregado: ["Entregado", "activo"]
+    };
+
+    const [texto, clase] =
+        estados[normalizar(estado)] ||
+        [estado || "No disponible", "bajo"];
+
     return `
-        <span class="status ${claseEstado(estado)}">
-            ${escapar(estado)}
+        <span class="status ${clase}">
+            ${escapar(texto)}
         </span>
     `;
 }
 
 // =====================================================
-// VISTA PRINCIPAL
+// 2. CONSULTAR API
+// =====================================================
+
+async function cargarClientes() {
+
+    if (cargando) return;
+
+    cargando = true;
+    errorCarga = false;
+
+    const boton = $("#actualizar-clientes");
+
+    boton.disabled = true;
+    boton.textContent = "Consultando...";
+
+    $("#tabla-clientes").innerHTML = `
+        <p class="empty-message">
+            Consultando clientes registrados...
+        </p>
+    `;
+
+    try {
+
+        const respuesta = await fetch(API_CLIENTES, {
+            method: "GET",
+            credentials: "include",
+            cache: "no-store"
+        });
+
+        if (respuesta.status === 401) {
+
+            window.location.replace(
+                "../auth/login.html"
+            );
+
+            return;
+        }
+
+        if (respuesta.status === 403) {
+
+            throw new Error(
+                "No tienes permisos administrativos."
+            );
+        }
+
+        if (!respuesta.ok) {
+
+            throw new Error(
+                `Error HTTP ${respuesta.status}`
+            );
+        }
+
+        const datos = await respuesta.json();
+
+        if (
+            !Array.isArray(datos.clientes) ||
+            !datos.indicadores
+        ) {
+            throw new Error(
+                "Respuesta de clientes inválida."
+            );
+        }
+
+        clientes = datos.clientes;
+        indicadores = datos.indicadores;
+
+    } catch (error) {
+
+        console.error(
+            "Error cargando clientes:",
+            error
+        );
+
+        clientes = [];
+        indicadores = null;
+        errorCarga = true;
+
+    } finally {
+
+        cargando = false;
+
+        boton.disabled = false;
+        boton.textContent = "↻ Actualizar";
+
+        renderIndicadores();
+        renderTabla();
+    }
+}
+
+// =====================================================
+// 3. CREAR VISTA
 // =====================================================
 
 function crearVista() {
+
     $("#admin-contenido").innerHTML = `
+
+        <div class="admin-notice">
+            Consulta clientes y compras desde SQLite.
+        </div>
+
         <div
             id="clientes-indicadores"
             class="kpi-grid"
         ></div>
 
         <section class="admin-card">
+
+            <div class="table-toolbar">
+
+                <div>
+                    <h2>Gestión de clientes</h2>
+
+                    <p class="inventory-help">
+                        Consulta cuentas, clientes invitados
+                        e historial de compras.
+                    </p>
+                </div>
+
+                <button
+                    id="actualizar-clientes"
+                    type="button"
+                    class="product-action"
+                >
+                    ↻ Actualizar
+                </button>
+
+            </div>
 
             <div class="table-toolbar">
 
@@ -161,14 +235,36 @@ function crearVista() {
                 >
 
                 <select
+                    id="filtro-modalidad"
+                    class="admin-select"
+                    aria-label="Modalidad del cliente"
+                >
+                    <option value="">
+                        Todas las modalidades
+                    </option>
+
+                    <option value="Registrado">
+                        Registrados
+                    </option>
+
+                    <option value="Invitado">
+                        Invitados
+                    </option>
+                </select>
+
+                <select
                     id="filtro-cliente"
                     class="admin-select"
-                    aria-label="Filtrar clientes"
+                    aria-label="Filtrar compras"
                 >
-                    <option value="">Todos los clientes</option>
+                    <option value="">
+                        Todos los clientes
+                    </option>
+
                     <option value="con-compras">
                         Con compras aprobadas
                     </option>
+
                     <option value="sin-compras">
                         Sin compras aprobadas
                     </option>
@@ -190,123 +286,202 @@ function crearVista() {
 }
 
 // =====================================================
-// INDICADORES
+// 4. INDICADORES
 // =====================================================
 
-function renderIndicadores() {
-    const conCompras = clientes.filter(
-        cliente => totalGastado(cliente) > 0
-    ).length;
+function tarjetaKPI(titulo, valor, descripcion) {
 
-    const sinCompras = clientes.length - conCompras;
-
-    const ventas = clientes.reduce(
-        (total, cliente) => total + totalGastado(cliente),
-        0
-    );
-
-    $("#clientes-indicadores").innerHTML = `
+    return `
         <article class="kpi-card">
-            <small>Clientes registrados</small>
-            <strong>${clientes.length}</strong>
-            <span>Cuentas de demostración</span>
-        </article>
 
-        <article class="kpi-card">
-            <small>Con compras</small>
-            <strong>${conCompras}</strong>
-            <span>Compras aprobadas</span>
-        </article>
+            <small>${escapar(titulo)}</small>
 
-        <article class="kpi-card">
-            <small>Sin compras</small>
-            <strong>${sinCompras}</strong>
-            <span>Sin pagos aprobados</span>
-        </article>
+            <strong>${escapar(valor)}</strong>
 
-        <article class="kpi-card">
-            <small>Ventas asociadas</small>
-            <strong>${CLP(ventas)}</strong>
-            <span>Datos demostrativos</span>
+            <span>${escapar(descripcion)}</span>
+
         </article>
     `;
 }
 
+function renderIndicadores() {
+
+    $("#clientes-indicadores").innerHTML = `
+
+        ${tarjetaKPI(
+            "Clientes registrados",
+            indicadores?.registrados ?? "—",
+            "Cuentas de clientes"
+        )}
+
+        ${tarjetaKPI(
+            "Registrados con compras",
+            indicadores?.conCompras ?? "—",
+            "Con pagos aprobados"
+        )}
+
+        ${tarjetaKPI(
+            "Clientes invitados",
+            indicadores?.invitados ?? "—",
+            "Contactos sin cuenta asociada"
+        )}
+
+        ${tarjetaKPI(
+            "Ventas asociadas",
+            indicadores
+                ? CLP(indicadores.ventasAprobadas)
+                : "—",
+            "Pedidos con pago aprobado"
+        )}
+    `;
+}
+
 // =====================================================
-// TABLA DE CLIENTES
+// 5. FILTRAR Y MOSTRAR CLIENTES
 // =====================================================
 
 function renderTabla() {
-    const busqueda = $("#buscar-cliente").value
-        .trim()
-        .toLocaleLowerCase("es");
+
+    if (cargando) return;
+
+    if (errorCarga) {
+
+        $("#contador-clientes").textContent = "";
+
+        $("#tabla-clientes").innerHTML = `
+            <p class="empty-message">
+                No se pudieron consultar los clientes.
+                Comprueba el servidor y presiona Actualizar.
+            </p>
+        `;
+
+        return;
+    }
+
+    const busqueda = normalizar(
+        $("#buscar-cliente").value
+    );
+
+    const modalidad = $("#filtro-modalidad").value;
 
     const filtro = $("#filtro-cliente").value;
 
     const lista = clientes.filter(cliente => {
-        const texto = `${cliente.nombre} ${cliente.email}`
-            .toLocaleLowerCase("es");
 
-        const tieneCompras = totalGastado(cliente) > 0;
+        const texto = normalizar(`
+            ${cliente.nombre}
+            ${cliente.email}
+            ${cliente.telefono}
+        `);
 
-        const coincideFiltro =
+        const tieneCompras =
+            cliente.pedidosAprobados > 0;
+
+        const coincideBusqueda =
+            texto.includes(busqueda);
+
+        const coincideModalidad =
+            !modalidad ||
+            cliente.modalidad === modalidad;
+
+        const coincideCompras =
             !filtro ||
-            (filtro === "con-compras" && tieneCompras) ||
-            (filtro === "sin-compras" && !tieneCompras);
+            (
+                filtro === "con-compras" &&
+                tieneCompras
+            ) ||
+            (
+                filtro === "sin-compras" &&
+                !tieneCompras
+            );
 
-        return texto.includes(busqueda) && coincideFiltro;
+        return (
+            coincideBusqueda &&
+            coincideModalidad &&
+            coincideCompras
+        );
     });
 
     $("#contador-clientes").textContent =
-        `${lista.length} clientes encontrados`;
+        `${lista.length} de ${clientes.length} clientes`;
 
     const filas = lista.map(cliente => `
+
         <tr>
-            <td>#${cliente.id}</td>
 
             <td>
-                <strong>${escapar(cliente.nombre)}</strong>
+                ${cliente.usuarioId
+                    ? `#${escapar(cliente.usuarioId)}`
+                    : "—"}
             </td>
 
-            <td>${escapar(cliente.email)}</td>
-
-            <td>${escapar(cliente.registro)}</td>
-
-            <td>${totalPedidos(cliente)}</td>
-
-            <td>${CLP(totalGastado(cliente))}</td>
-
-            <td>${estadoHTML(cliente.estado)}</td>
+            <td>
+                <strong>
+                    ${escapar(cliente.nombre)}
+                </strong>
+            </td>
 
             <td>
+                ${escapar(cliente.email || "Sin correo")}
+            </td>
+
+            <td>
+                ${estadoHTML(cliente.modalidad)}
+            </td>
+
+            <td>
+                ${escapar(cliente.cantidadPedidos)}
+            </td>
+
+            <td>
+                <strong>
+                    ${CLP(cliente.totalGastado)}
+                </strong>
+            </td>
+
+            <td>
+                ${formatearFecha(cliente.ultimaCompra)}
+            </td>
+
+            <td>
+
                 <button
                     type="button"
                     class="product-action"
-                    data-ver-cliente="${cliente.id}"
+                    data-ver-cliente="${escapar(cliente.id)}"
                 >
                     Ver perfil
                 </button>
+
             </td>
+
         </tr>
+
     `).join("");
 
     $("#tabla-clientes").innerHTML = `
+
         <div class="table-wrap">
+
             <table class="admin-table">
+
                 <thead>
+
                     <tr>
                         <th>ID</th>
                         <th>Cliente</th>
                         <th>Correo</th>
-                        <th>Registro</th>
+                        <th>Modalidad</th>
                         <th>Pedidos</th>
                         <th>Total gastado</th>
-                        <th>Estado</th>
+                        <th>Último pedido</th>
                         <th>Acciones</th>
                     </tr>
+
                 </thead>
 
                 <tbody>
+
                     ${filas || `
                         <tr>
                             <td colspan="8">
@@ -314,17 +489,21 @@ function renderTabla() {
                             </td>
                         </tr>
                     `}
+
                 </tbody>
+
             </table>
+
         </div>
     `;
 }
 
 // =====================================================
-// MODAL DE PERFIL
+// 6. MODAL DEL CLIENTE
 // =====================================================
 
 function crearModal() {
+
     if ($("#modal-cliente")) return;
 
     const modal = document.createElement("div");
@@ -334,13 +513,16 @@ function crearModal() {
     modal.hidden = true;
 
     modal.innerHTML = `
+
         <div
             class="product-modal-dialog cliente-dialog"
             role="dialog"
             aria-modal="true"
             aria-labelledby="titulo-modal-cliente"
         >
+
             <div class="product-modal-header">
+
                 <h2 id="titulo-modal-cliente">
                     Perfil del cliente
                 </h2>
@@ -353,57 +535,112 @@ function crearModal() {
                 >
                     ×
                 </button>
+
             </div>
 
             <div id="contenido-perfil-cliente"></div>
+
         </div>
     `;
 
     document.body.appendChild(modal);
 
     $("#cerrar-modal-cliente").addEventListener(
-        "click", cerrarModal
+        "click",
+        cerrarModal
     );
 
     modal.addEventListener("click", evento => {
-        if (evento.target === modal) cerrarModal();
+
+        if (evento.target === modal) {
+            cerrarModal();
+        }
     });
 
     document.addEventListener("keydown", evento => {
-        if (evento.key === "Escape" && !modal.hidden) {
+
+        if (
+            evento.key === "Escape" &&
+            !modal.hidden
+        ) {
             cerrarModal();
         }
     });
 }
 
+// =====================================================
+// 7. MOSTRAR PERFIL E HISTORIAL
+// =====================================================
+
 function abrirPerfil(id) {
-    const cliente = clientes.find(c => c.id === id);
+
+    const cliente = clientes.find(
+        cliente => cliente.id === id
+    );
 
     if (!cliente) return;
 
     $("#titulo-modal-cliente").textContent =
         cliente.nombre;
 
-    const filasPedidos = cliente.pedidos.map(pedido => `
-        <tr>
-            <td>${escapar(pedido.id)}</td>
-            <td>${escapar(pedido.fecha)}</td>
-            <td>${CLP(pedido.total)}</td>
-            <td>${estadoHTML(pedido.estado)}</td>
-        </tr>
-    `).join("");
+    const filasPedidos = cliente.pedidos.map(
+        pedido => `
+
+            <tr>
+
+                <td>
+                    <strong>
+                        #${escapar(pedido.id)}
+                    </strong>
+                </td>
+
+                <td>
+                    ${formatearFecha(pedido.fecha)}
+                </td>
+
+                <td>
+                    ${CLP(pedido.total)}
+                </td>
+
+                <td>
+                    ${estadoHTML(pedido.estadoPago)}
+                </td>
+
+                <td>
+                    ${estadoHTML(pedido.preparacion)}
+                </td>
+
+            </tr>
+
+        `
+    ).join("");
 
     $("#contenido-perfil-cliente").innerHTML = `
+
         <div class="cliente-profile-header">
 
             <div class="cliente-avatar">
-                ${escapar(cliente.nombre.charAt(0))}
+
+                ${escapar(
+                    String(cliente.nombre || "C")
+                        .charAt(0)
+                        .toUpperCase()
+                )}
+
             </div>
 
             <div>
+
                 <h3>${escapar(cliente.nombre)}</h3>
-                <p>${escapar(cliente.email)}</p>
-                ${estadoHTML(cliente.estado)}
+
+                <p>
+                    ${escapar(
+                        cliente.email || "Sin correo"
+                    )}
+                </p>
+
+                ${estadoHTML(cliente.modalidad)}
+
             </div>
 
         </div>
@@ -411,30 +648,82 @@ function abrirPerfil(id) {
         <div class="cliente-info-grid">
 
             <div>
+
                 <small>Identificador</small>
-                <strong>#${cliente.id}</strong>
+
+                <strong>
+                    ${cliente.usuarioId
+                        ? `#${escapar(cliente.usuarioId)}`
+                        : "Sin cuenta"}
+                </strong>
+
             </div>
 
             <div>
-                <small>Teléfono</small>
-                <strong>${escapar(cliente.telefono)}</strong>
+
+                <small>Teléfono de contacto</small>
+
+                <strong>
+                    ${escapar(
+                        cliente.telefono ||
+                        "No registrado"
+                    )}
+                </strong>
+
             </div>
 
             <div>
-                <small>Fecha de registro</small>
-                <strong>${escapar(cliente.registro)}</strong>
+
+                <small>Estado de la cuenta</small>
+
+                <strong>
+                    ${estadoHTML(cliente.estado)}
+                </strong>
+
             </div>
 
             <div>
+
                 <small>Pedidos realizados</small>
-                <strong>${totalPedidos(cliente)}</strong>
+
+                <strong>
+                    ${escapar(cliente.cantidadPedidos)}
+                </strong>
+
+            </div>
+
+            <div>
+
+                <small>Compras aprobadas</small>
+
+                <strong>
+                    ${escapar(cliente.pedidosAprobados)}
+                </strong>
+
+            </div>
+
+            <div>
+
+                <small>Último pedido</small>
+
+                <strong>
+                    ${formatearFecha(
+                        cliente.ultimaCompra
+                    )}
+                </strong>
+
             </div>
 
         </div>
 
         <div class="cliente-summary">
+
             <span>Total de compras aprobadas</span>
-            <strong>${CLP(totalGastado(cliente))}</strong>
+
+            <strong>
+                ${CLP(cliente.totalGastado)}
+            </strong>
+
         </div>
 
         <h3 class="cliente-section-title">
@@ -442,71 +731,99 @@ function abrirPerfil(id) {
         </h3>
 
         <div class="table-wrap">
+
             <table class="admin-table">
+
                 <thead>
+
                     <tr>
                         <th>Pedido</th>
                         <th>Fecha</th>
                         <th>Total</th>
                         <th>Pago</th>
+                        <th>Preparación</th>
                     </tr>
+
                 </thead>
 
                 <tbody>
+
                     ${filasPedidos || `
                         <tr>
-                            <td colspan="4">
+                            <td colspan="5">
                                 Este cliente no tiene pedidos.
                             </td>
                         </tr>
                     `}
+
                 </tbody>
+
             </table>
+
         </div>
 
         <p class="inventory-help">
-            Perfil de demostración. Los datos reales
-            se consultarán desde SQLite cuando
-            implementemos el backend de usuarios.
+            Información consultada desde SQLite.
+            El total gastado considera únicamente
+            pedidos con pago aprobado.
         </p>
     `;
 
     $("#modal-cliente").hidden = false;
+
     $("#cerrar-modal-cliente").focus();
 }
 
 function cerrarModal() {
+
     $("#modal-cliente").hidden = true;
 }
 
 // =====================================================
-// INICIALIZACIÓN
+// 8. INICIALIZACIÓN
 // =====================================================
 
-export function iniciarGestionClientes() {
+export async function iniciarGestionClientes() {
+
     if (!$("#admin-contenido")) return;
 
     crearVista();
+
     renderIndicadores();
-    renderTabla();
 
     $("#buscar-cliente").addEventListener(
-        "input", renderTabla
+        "input",
+        renderTabla
     );
 
     $("#filtro-cliente").addEventListener(
-        "change", renderTabla
+        "change",
+        renderTabla
+    );
+
+    $("#filtro-modalidad").addEventListener(
+        "change",
+        renderTabla
+    );
+
+    $("#actualizar-clientes").addEventListener(
+        "click",
+        cargarClientes
     );
 
     $("#tabla-clientes").addEventListener(
-        "click", evento => {
+        "click",
+        evento => {
+
             const boton = evento.target.closest(
                 "[data-ver-cliente]"
             );
 
             if (!boton) return;
 
-            abrirPerfil(Number(boton.dataset.verCliente));
+            abrirPerfil(boton.dataset.verCliente);
         }
     );
+
+    await cargarClientes();
 }

@@ -4,7 +4,10 @@
    Archivo: frontend/js/admin/inventario-admin.js
 ===================================================== */
 
-const API = "http://localhost:3000/api/admin/inventario";
+const API =
+    window.location.port === "5500"
+        ? `${window.location.protocol}//${window.location.hostname}:3000/api/admin/inventario`
+        : `${window.location.origin}/api/admin/inventario`;
 
 const $ = selector => document.querySelector(selector);
 

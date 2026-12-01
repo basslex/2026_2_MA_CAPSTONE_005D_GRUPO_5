@@ -11,6 +11,9 @@ const router = express.Router();
 
 const categorias = ["disenador", "arabe", "nicho"];
 const generos = ["hombre", "mujer", "unisex"];
+const {
+    protegerEscritura
+} = require("../config/seguridad.js");
 
 function convertirProducto(fila) {
     let extra = {};
@@ -113,27 +116,7 @@ function validarProducto(datos) {
 router.use(requerirAutenticacion, requerirAdministrador);
 
 
-const ORIGENES_PERMITIDOS = new Set([
-    "http://localhost:5500",
-    "http://127.0.0.1:5500"
-]);
-
-router.use((req, res, next) => {
-    if (["GET", "HEAD", "OPTIONS"].includes(req.method)) {
-        return next();
-    }
-
-    const origen = req.get("Origin");
-
-    if (!origen || !ORIGENES_PERMITIDOS.has(origen)) {
-        return res.status(403).json({
-            error: "Origen de solicitud no autorizado."
-        });
-    }
-
-    next();
-});
-
+router.use(protegerEscritura);
 
 // GET /api/admin/productos
 router.get("/", (req, res) => {

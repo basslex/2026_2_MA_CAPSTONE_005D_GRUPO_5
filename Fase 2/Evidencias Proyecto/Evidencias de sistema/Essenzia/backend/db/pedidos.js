@@ -4,14 +4,17 @@
    Archivo: backend/db/pedidos.js
 
    Funcionalidades:
-   - Crear pedidos
-   - Registrar productos comprados
-   - Asociar órdenes de Mercado Pago
-   - Consultar pedidos
-   - Actualizar estados de pago
-   - Descontar inventario automáticamente
-   - Evitar descuentos duplicados
-   - Registrar historial de pedidos e inventario
+   - Compras como invitado.
+   - Compras con cuenta registrada.
+   - Registro de información de contacto.
+   - Registro de información de despacho.
+   - Almacenamiento seguro de tokens de consulta.
+   - Registro de productos comprados.
+   - Asociación de órdenes de Mercado Pago.
+   - Actualización de estados de pago.
+   - Descuento automático de inventario.
+   - Protección contra descuentos duplicados.
+   - Historial de pedidos e inventario.
 
    ENTORNO: TEST
 ===================================================== */
@@ -19,17 +22,31 @@
 const { db } = require("./conexion.js");
 
 // =====================================================
-// CONSULTAS PREPARADAS
+// 1. CONSULTAS PREPARADAS
 // =====================================================
 
 const insertarPedido = db.prepare(`
     INSERT INTO pedidos (
         referencia,
+        usuario_id,
+        cliente_nombre,
+        cliente_email,
+        cliente_telefono,
+        region,
+        comuna,
+        direccion,
+        direccion_adicional,
+        token_consulta_hash,
+        token_consulta_expira_en,
         total,
         estado_pago,
         estado_preparacion
     )
-    VALUES (?, ?, 'pendiente', 'Pendiente')
+    VALUES (
+        ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
+        'pendiente',
+        'Pendiente'
+    )
 `);
 
 const insertarDetalle = db.prepare(`
@@ -53,10 +70,28 @@ const insertarHistorial = db.prepare(`
 `);
 
 // =====================================================
-// CREAR PEDIDO
+// 2. CREAR PEDIDO
 // =====================================================
 
-function crearPedido({ referencia, total, productos }) {
+function crearPedido({
+    referencia,
+    total,
+    productos,
+    usuarioId = null,
+    clienteNombre,
+    clienteEmail,
+    clienteTelefono,
+    region,
+    comuna,
+    direccion,
+    direccionAdicional = "",
+    tokenConsultaHash = null,
+    tokenConsultaExpiraEn = null
+}) {
+    // ================================================
+    // VALIDAR DATOS GENERALES
+    // ================================================
+
     if (
         typeof referencia !== "string" ||
         !referencia.trim() ||
@@ -65,23 +100,165 @@ function crearPedido({ referencia, total, productos }) {
         !Array.isArray(productos) ||
         productos.length === 0
     ) {
-        throw new Error("Datos del pedido inválidos.");
+        throw new Error(
+            "Datos generales del pedido inválidos."
+        );
     }
+
+    // ================================================
+    // VALIDAR USUARIO
+    // ================================================
+
+    if (
+        usuarioId !== null &&
+        (
+            !Number.isSafeInteger(usuarioId) ||
+            usuarioId <= 0
+        )
+    ) {
+        throw new Error(
+            "Identificador de usuario inválido."
+        );
+    }
+
+    // ================================================
+    // VALIDAR DATOS DE CONTACTO Y DESPACHO
+    // ================================================
+
+    const campos = [
+        [clienteNombre, "Nombre", 2, 120],
+        [clienteEmail, "Correo electrónico", 5, 254],
+        [clienteTelefono, "Teléfono", 8, 25],
+        [region, "Región", 2, 100],
+        [comuna, "Comuna", 2, 100],
+        [direccion, "Dirección", 5, 250]
+    ];
+
+    for (
+        const [valor, nombre, minimo, maximo]
+        of campos
+    ) {
+        if (
+            typeof valor !== "string" ||
+            valor.trim().length < minimo ||
+            valor.trim().length > maximo
+        ) {
+            throw new Error(
+                `${nombre}: información inválida.`
+            );
+        }
+    }
+
+    // ================================================
+    // VALIDAR CORREO ELECTRÓNICO
+    // ================================================
+
+    const emailNormalizado =
+        clienteEmail.trim().toLowerCase();
+
+    const emailValido =
+        /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+            .test(emailNormalizado);
+
+    if (!emailValido) {
+        throw new Error(
+            "Correo electrónico inválido."
+        );
+    }
+
+    // ================================================
+    // VALIDAR TELÉFONO
+    // ================================================
+
+    const telefonoNormalizado =
+        clienteTelefono.trim();
+
+    const cantidadDigitos =
+        telefonoNormalizado.replace(/\D/g, "").length;
+
+    if (
+        !/^\+?[\d\s()-]+$/.test(telefonoNormalizado) ||
+        cantidadDigitos < 8 ||
+        cantidadDigitos > 15
+    ) {
+        throw new Error(
+            "Número de teléfono inválido."
+        );
+    }
+
+    // ================================================
+    // VALIDAR INFORMACIÓN ADICIONAL
+    // ================================================
+
+    if (
+        typeof direccionAdicional !== "string" ||
+        direccionAdicional.length > 300
+    ) {
+        throw new Error(
+            "Información adicional inválida."
+        );
+    }
+
+    // ================================================
+    // VALIDAR TOKEN PRIVADO DEL INVITADO
+    // ================================================
+
+    if (usuarioId === null) {
+        if (
+            typeof tokenConsultaHash !== "string" ||
+            !/^[a-f0-9]{64}$/.test(tokenConsultaHash) ||
+            typeof tokenConsultaExpiraEn !== "string" ||
+            !Number.isFinite(
+                Date.parse(tokenConsultaExpiraEn)
+            ) ||
+            Date.parse(tokenConsultaExpiraEn) <= Date.now()
+        ) {
+            throw new Error(
+                "Token de consulta de invitado inválido."
+            );
+        }
+
+    } else {
+        // Los clientes registrados consultarán sus
+        // pedidos mediante su sesión autenticada.
+
+        tokenConsultaHash = null;
+        tokenConsultaExpiraEn = null;
+    }
+
+    // ================================================
+    // REGISTRAR PEDIDO MEDIANTE TRANSACCIÓN
+    // ================================================
 
     let transaccionAbierta = false;
 
     try {
         db.exec("BEGIN IMMEDIATE");
+
         transaccionAbierta = true;
 
         const resultado = insertarPedido.run(
             referencia,
+            usuarioId,
+            clienteNombre.trim(),
+            emailNormalizado,
+            telefonoNormalizado,
+            region.trim(),
+            comuna.trim(),
+            direccion.trim(),
+            direccionAdicional.trim(),
+            tokenConsultaHash,
+            tokenConsultaExpiraEn,
             total
         );
 
         const pedidoId = Number(
             resultado.lastInsertRowid
         );
+
+        // ============================================
+        // REGISTRAR PRODUCTOS DEL PEDIDO
+        // ============================================
 
         for (const producto of productos) {
             insertarDetalle.run(
@@ -94,12 +271,21 @@ function crearPedido({ referencia, total, productos }) {
             );
         }
 
+        // ============================================
+        // REGISTRAR HISTORIAL
+        // ============================================
+
+        const modalidad = usuarioId === null
+            ? "invitado"
+            : "usuario registrado";
+
         insertarHistorial.run(
             pedidoId,
-            "Pedido creado. Pendiente de pago."
+            `Pedido creado como ${modalidad}. Pendiente de pago.`
         );
 
         db.exec("COMMIT");
+
         transaccionAbierta = false;
 
         return pedidoId;
@@ -108,6 +294,7 @@ function crearPedido({ referencia, total, productos }) {
         if (transaccionAbierta) {
             try {
                 db.exec("ROLLBACK");
+
             } catch (rollbackError) {
                 console.error(
                     "Error revirtiendo creación de pedido:",
@@ -121,7 +308,7 @@ function crearPedido({ referencia, total, productos }) {
 }
 
 // =====================================================
-// ASOCIAR ORDEN DE MERCADO PAGO
+// 3. ASOCIAR ORDEN DE MERCADO PAGO
 // =====================================================
 
 function asociarOrdenMercadoPago(pedidoId, orderId) {
@@ -142,7 +329,10 @@ function asociarOrdenMercadoPago(pedidoId, orderId) {
             actualizado_en = CURRENT_TIMESTAMP
         WHERE id = ?
           AND mercado_pago_order_id IS NULL
-    `).run(orderId, pedidoId);
+    `).run(
+        orderId,
+        pedidoId
+    );
 
     if (resultado.changes !== 1) {
         throw new Error(
@@ -152,7 +342,7 @@ function asociarOrdenMercadoPago(pedidoId, orderId) {
 }
 
 // =====================================================
-// BUSCAR PEDIDO POR ORDEN DE MERCADO PAGO
+// 4. BUSCAR PEDIDO POR ORDEN DE MERCADO PAGO
 // =====================================================
 
 function obtenerPedidoPorOrden(orderId) {
@@ -164,7 +354,7 @@ function obtenerPedidoPorOrden(orderId) {
 }
 
 // =====================================================
-// ACTUALIZAR ESTADO DE PAGO
+// 5. ACTUALIZAR ESTADO DE PAGO
 // =====================================================
 
 function actualizarEstadoPago(pedidoId, estado) {
@@ -184,6 +374,7 @@ function actualizarEstadoPago(pedidoId, estado) {
 
     try {
         db.exec("BEGIN IMMEDIATE");
+
         transaccionAbierta = true;
 
         const pedido = db.prepare(`
@@ -195,17 +386,17 @@ function actualizarEstadoPago(pedidoId, estado) {
         `).get(pedidoId);
 
         if (!pedido) {
-            throw new Error("Pedido no encontrado.");
+            throw new Error(
+                "Pedido no encontrado."
+            );
         }
 
         let nuevoEstado = estado;
 
-        // Una venta con stock descontado no puede
-        // retroceder automáticamente a pendiente
-        // o rechazado.
-        //
-        // Si existe una posible devolución o
-        // incidencia, permitimos pasar a revisión.
+        // ============================================
+        // PROTEGER PEDIDOS CON STOCK DESCONTADO
+        // ============================================
+
         if (pedido.stock_descontado === 1) {
             nuevoEstado =
                 estado === "revision"
@@ -213,13 +404,20 @@ function actualizarEstadoPago(pedidoId, estado) {
                     : pedido.estado_pago;
         }
 
-        // Protección adicional para pedidos aprobados.
+        // ============================================
+        // PROTEGER PEDIDOS APROBADOS
+        // ============================================
+
         if (
             pedido.estado_pago === "aprobado" &&
             nuevoEstado !== "revision"
         ) {
             nuevoEstado = "aprobado";
         }
+
+        // ============================================
+        // ACTUALIZAR ESTADO SI EXISTE UN CAMBIO
+        // ============================================
 
         if (pedido.estado_pago !== nuevoEstado) {
             db.prepare(`
@@ -239,6 +437,7 @@ function actualizarEstadoPago(pedidoId, estado) {
         }
 
         db.exec("COMMIT");
+
         transaccionAbierta = false;
 
         return nuevoEstado;
@@ -247,6 +446,7 @@ function actualizarEstadoPago(pedidoId, estado) {
         if (transaccionAbierta) {
             try {
                 db.exec("ROLLBACK");
+
             } catch (rollbackError) {
                 console.error(
                     "Error revirtiendo estado de pago:",
@@ -260,7 +460,7 @@ function actualizarEstadoPago(pedidoId, estado) {
 }
 
 // =====================================================
-// CONFIRMAR PAGO Y DESCONTAR INVENTARIO
+// 6. CONFIRMAR PAGO Y DESCONTAR INVENTARIO
 // =====================================================
 
 function confirmarPagoYDescontarInventario(pedidoId) {
@@ -277,6 +477,7 @@ function confirmarPagoYDescontarInventario(pedidoId) {
 
     try {
         db.exec("BEGIN IMMEDIATE");
+
         transaccionAbierta = true;
 
         const pedido = db.prepare(`
@@ -289,25 +490,29 @@ function confirmarPagoYDescontarInventario(pedidoId) {
         `).get(pedidoId);
 
         if (!pedido) {
-            throw new Error("Pedido no encontrado.");
+            throw new Error(
+                "Pedido no encontrado."
+            );
         }
 
-        // =============================================
+        // ============================================
         // EVITAR DESCUENTOS DUPLICADOS
-        // =============================================
+        // ============================================
 
         if (pedido.stock_descontado === 1) {
             db.exec("COMMIT");
+
             transaccionAbierta = false;
 
             // No descontar nuevamente el inventario.
             // Conservar el estado actual del pedido.
+
             return pedido.estado_pago;
         }
 
-        // =============================================
+        // ============================================
         // OBTENER PRODUCTOS DEL PEDIDO
-        // =============================================
+        // ============================================
 
         const detalles = db.prepare(`
             SELECT
@@ -328,9 +533,9 @@ function confirmarPagoYDescontarInventario(pedidoId) {
 
         let stockInsuficiente = false;
 
-        // =============================================
+        // ============================================
         // COMPROBAR STOCK ANTES DE DESCONTAR
-        // =============================================
+        // ============================================
 
         for (const detalle of detalles) {
             const producto = db.prepare(`
@@ -350,6 +555,7 @@ function confirmarPagoYDescontarInventario(pedidoId) {
                 producto.stock < detalle.cantidad
             ) {
                 stockInsuficiente = true;
+
                 break;
             }
 
@@ -359,9 +565,9 @@ function confirmarPagoYDescontarInventario(pedidoId) {
             });
         }
 
-        // =============================================
+        // ============================================
         // STOCK INSUFICIENTE
-        // =============================================
+        // ============================================
 
         if (stockInsuficiente) {
             if (pedido.estado_pago !== "revision") {
@@ -380,14 +586,15 @@ function confirmarPagoYDescontarInventario(pedidoId) {
             }
 
             db.exec("COMMIT");
+
             transaccionAbierta = false;
 
             return "revision";
         }
 
-        // =============================================
-        // DESCONTAR PRODUCTOS
-        // =============================================
+        // ============================================
+        // DESCONTAR PRODUCTOS DEL INVENTARIO
+        // ============================================
 
         for (const producto of productos) {
             const stockAnterior = producto.stock;
@@ -416,9 +623,9 @@ function confirmarPagoYDescontarInventario(pedidoId) {
                 );
             }
 
-            // =========================================
+            // ========================================
             // REGISTRAR MOVIMIENTO DE INVENTARIO
-            // =========================================
+            // ========================================
 
             db.prepare(`
                 INSERT INTO movimientos_inventario (
@@ -448,9 +655,9 @@ function confirmarPagoYDescontarInventario(pedidoId) {
             );
         }
 
-        // =============================================
+        // ============================================
         // APROBAR PEDIDO
-        // =============================================
+        // ============================================
 
         const actualizacion = db.prepare(`
             UPDATE pedidos
@@ -468,9 +675,9 @@ function confirmarPagoYDescontarInventario(pedidoId) {
             );
         }
 
-        // =============================================
+        // ============================================
         // REGISTRAR HISTORIAL
-        // =============================================
+        // ============================================
 
         insertarHistorial.run(
             pedidoId,
@@ -479,6 +686,7 @@ function confirmarPagoYDescontarInventario(pedidoId) {
         );
 
         db.exec("COMMIT");
+
         transaccionAbierta = false;
 
         return "aprobado";
@@ -487,6 +695,7 @@ function confirmarPagoYDescontarInventario(pedidoId) {
         if (transaccionAbierta) {
             try {
                 db.exec("ROLLBACK");
+
             } catch (rollbackError) {
                 console.error(
                     "Error revirtiendo venta:",
@@ -500,7 +709,7 @@ function confirmarPagoYDescontarInventario(pedidoId) {
 }
 
 // =====================================================
-// LISTAR PEDIDOS
+// 7. LISTAR PEDIDOS
 // =====================================================
 
 function listarPedidos() {
@@ -509,37 +718,90 @@ function listarPedidos() {
             p.id,
             p.referencia,
             p.mercado_pago_order_id AS orderId,
+            p.usuario_id AS usuarioId,
+
+            CASE
+                WHEN p.usuario_id IS NULL
+                 AND p.token_consulta_hash IS NOT NULL
+                    THEN 'Invitado'
+                WHEN p.usuario_id IS NULL
+                    THEN 'Sin cuenta asociada'
+                ELSE 'Registrado'
+            END AS modalidad,
+
             p.cliente_nombre AS cliente,
             p.cliente_email AS email,
+            p.cliente_telefono AS telefono,
+            p.region,
+            p.comuna,
+            p.direccion,
+            p.direccion_adicional AS direccionAdicional,
             p.total,
             p.estado_pago AS estadoPago,
             p.estado_preparacion AS preparacion,
             p.stock_descontado AS stockDescontado,
             p.creado_en AS fecha,
             COUNT(d.id) AS cantidadProductos
+
         FROM pedidos p
+
         LEFT JOIN pedido_detalles d
             ON d.pedido_id = p.id
+
         GROUP BY p.id
+
         ORDER BY p.id DESC
+
         LIMIT 200
     `).all();
 }
 
 // =====================================================
-// OBTENER DETALLE E HISTORIAL DEL PEDIDO
+// 8. OBTENER DETALLE E HISTORIAL DEL PEDIDO
 // =====================================================
 
 function obtenerDetallePedido(id) {
     const pedido = db.prepare(`
-        SELECT *
+        SELECT
+            id,
+            referencia,
+            mercado_pago_order_id,
+            usuario_id,
+            cliente_nombre,
+            cliente_email,
+            cliente_telefono,
+            region,
+            comuna,
+            direccion,
+            direccion_adicional,
+            total,
+            estado_pago,
+            estado_preparacion,
+            stock_descontado,
+            creado_en,
+            actualizado_en,
+
+            CASE
+                WHEN usuario_id IS NULL
+                 AND token_consulta_hash IS NOT NULL
+                    THEN 'Invitado'
+                WHEN usuario_id IS NULL
+                    THEN 'Sin cuenta asociada'
+                ELSE 'Registrado'
+            END AS modalidad
+
         FROM pedidos
+
         WHERE id = ?
     `).get(id);
 
     if (!pedido) {
         return null;
     }
+
+    // ================================================
+    // OBTENER PRODUCTOS DEL PEDIDO
+    // ================================================
 
     const productos = db.prepare(`
         SELECT
@@ -548,17 +810,27 @@ function obtenerDetallePedido(id) {
             marca,
             cantidad,
             precio
+
         FROM pedido_detalles
+
         WHERE pedido_id = ?
+
         ORDER BY id
     `).all(id);
+
+    // ================================================
+    // OBTENER HISTORIAL
+    // ================================================
 
     const historial = db.prepare(`
         SELECT
             descripcion,
             creado_en AS fecha
+
         FROM pedido_historial
+
         WHERE pedido_id = ?
+
         ORDER BY id DESC
     `).all(id);
 
@@ -570,8 +842,161 @@ function obtenerDetallePedido(id) {
 }
 
 // =====================================================
-// EXPORTACIONES
+// 9. EXPORTACIONES
 // =====================================================
+// =====================================================
+// ACTUALIZAR ESTADO DE PREPARACIÓN
+// =====================================================
+
+function actualizarPreparacionPedido(id, nuevoEstado) {
+
+    const estados = [
+        "Pendiente",
+        "Preparando",
+        "Enviado",
+        "Entregado"
+    ];
+
+    if (
+        !Number.isSafeInteger(id) ||
+        id <= 0 ||
+        !estados.includes(nuevoEstado)
+    ) {
+        return {
+            ok: false,
+            status: 400,
+            error: "Datos de preparación inválidos."
+        };
+    }
+
+    let transaccionAbierta = false;
+
+    try {
+        db.exec("BEGIN IMMEDIATE");
+        transaccionAbierta = true;
+
+        const pedido = db.prepare(`
+            SELECT
+                id,
+                estado_pago,
+                estado_preparacion,
+                stock_descontado
+            FROM pedidos
+            WHERE id = ?
+        `).get(id);
+
+        if (!pedido) {
+            db.exec("ROLLBACK");
+            transaccionAbierta = false;
+
+            return {
+                ok: false,
+                status: 404,
+                error: "Pedido no encontrado."
+            };
+        }
+
+        if (
+            pedido.estado_pago !== "aprobado" ||
+            Number(pedido.stock_descontado) !== 1
+        ) {
+            db.exec("ROLLBACK");
+            transaccionAbierta = false;
+
+            return {
+                ok: false,
+                status: 409,
+                error: "El pedido debe tener su pago e inventario confirmados."
+            };
+        }
+
+        const estadoAnterior = pedido.estado_preparacion;
+
+        if (estadoAnterior === nuevoEstado) {
+            db.exec("COMMIT");
+            transaccionAbierta = false;
+
+            return {
+                ok: true,
+                actualizado: false,
+                preparacion: nuevoEstado
+            };
+        }
+
+        const indiceAnterior = estados.indexOf(estadoAnterior);
+        const indiceNuevo = estados.indexOf(nuevoEstado);
+
+        if (
+            indiceAnterior === -1 ||
+            indiceNuevo !== indiceAnterior + 1
+        ) {
+            db.exec("ROLLBACK");
+            transaccionAbierta = false;
+
+            return {
+                ok: false,
+                status: 409,
+                error: "Debes avanzar al siguiente estado de preparación."
+            };
+        }
+
+        const resultado = db.prepare(`
+            UPDATE pedidos
+            SET
+                estado_preparacion = ?,
+                actualizado_en = CURRENT_TIMESTAMP
+            WHERE id = ?
+              AND estado_pago = 'aprobado'
+              AND stock_descontado = 1
+              AND estado_preparacion = ?
+        `).run(
+            nuevoEstado,
+            id,
+            estadoAnterior
+        );
+
+        if (resultado.changes !== 1) {
+            throw new Error(
+                "No se pudo actualizar la preparación."
+            );
+        }
+
+        db.prepare(`
+            INSERT INTO pedido_historial (
+                pedido_id,
+                descripcion
+            )
+            VALUES (?, ?)
+        `).run(
+            id,
+            `Preparación: ${estadoAnterior} → ${nuevoEstado}`
+        );
+
+        db.exec("COMMIT");
+        transaccionAbierta = false;
+
+        return {
+            ok: true,
+            actualizado: true,
+            preparacion: nuevoEstado
+        };
+
+    } catch (error) {
+
+        if (transaccionAbierta) {
+            try {
+                db.exec("ROLLBACK");
+            } catch (rollbackError) {
+                console.error(
+                    "Error revirtiendo preparación:",
+                    rollbackError
+                );
+            }
+        }
+
+        throw error;
+    }
+}
 
 module.exports = {
     crearPedido,
@@ -580,5 +1005,6 @@ module.exports = {
     actualizarEstadoPago,
     confirmarPagoYDescontarInventario,
     listarPedidos,
-    obtenerDetallePedido
+    obtenerDetallePedido,
+    actualizarPreparacionPedido
 };

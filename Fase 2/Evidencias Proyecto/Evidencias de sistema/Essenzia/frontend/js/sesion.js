@@ -1,5 +1,8 @@
 
-const API_URL = "http://localhost:3000";
+const API_URL =
+    window.location.port === "5500"
+        ? `${window.location.protocol}//${window.location.hostname}:3000`
+        : window.location.origin;
 
 export async function obtenerSesion() {
     try {

@@ -29,7 +29,10 @@ const generos = {
     unisex: "Unisex"
 };
 
-const API_PRODUCTOS = "http://localhost:3000/api/admin/productos";
+const API_PRODUCTOS =
+    window.location.port === "5500"
+        ? `${window.location.protocol}//${window.location.hostname}:3000/api/admin/productos`
+        : `${window.location.origin}/api/admin/productos`;
 
 const estado = {
     productos: [],

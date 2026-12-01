@@ -3,46 +3,70 @@
    ESSENZIA - REPORTES ADMINISTRATIVOS
    Archivo: frontend/js/admin/reportes-admin.js
 
-   PROTOTIPO ACADÉMICO
-   - Ventas y estadísticas simuladas
-   - Filtros por período
-   - Gráficos de ventas
-   - Productos más vendidos
+   - Conexión con SQLite mediante API
+   - Filtros por rango de fechas
+   - Indicadores comerciales
+   - Evolución mensual de ventas
    - Ventas por categoría
+   - Ranking de productos
+   - Estados de pago
    - Exportación CSV
-   - Sin conexión a SQLite
 ===================================================== */
 
-import { perfumes } from "../data/perfumes.js";
-
 const $ = selector => document.querySelector(selector);
+
+const API_URL = window.location.port === "5500"
+    ? `${window.location.protocol}//${window.location.hostname}:3000`
+    : window.location.origin;
 
 const CLP = numero => new Intl.NumberFormat("es-CL", {
     style: "currency",
     currency: "CLP",
     maximumFractionDigits: 0
-}).format(numero);
-
-const MESES = [
-    { id: "2026-06", nombre: "Junio" },
-    { id: "2026-07", nombre: "Julio" },
-    { id: "2026-08", nombre: "Agosto" },
-    { id: "2026-09", nombre: "Septiembre" },
-    { id: "2026-10", nombre: "Octubre" },
-    { id: "2026-11", nombre: "Noviembre" }
-];
+}).format(Number(numero) || 0);
 
 const CATEGORIAS = {
     disenador: "Diseñador",
     arabe: "Árabe",
-    nicho: "Nicho"
+    nicho: "Nicho",
+    sin_categoria: "Sin categoría"
 };
 
 const COLORES = {
     disenador: "#d4af37",
     arabe: "#0f0f0f",
-    nicho: "#c47f5a"
+    nicho: "#c47f5a",
+    sin_categoria: "#999999"
 };
+
+const ESTADOS = {
+    aprobado: "Aprobado",
+    pendiente: "Pendiente",
+    rechazado: "Rechazado",
+    revision: "En revisión",
+    cancelado: "Cancelado",
+    reembolsado: "Reembolsado"
+};
+
+const COLORES_ESTADOS = {
+    aprobado: "#267956",
+    pendiente: "#d4af37",
+    rechazado: "#c24141",
+    revision: "#c47f5a",
+    cancelado: "#888888",
+    reembolsado: "#526b9c"
+};
+
+// =====================================================
+// 1. ESTADO DEL MÓDULO
+// =====================================================
+
+let reporteActual = null;
+let cargando = false;
+
+// =====================================================
+// 2. FUNCIONES AUXILIARES
+// =====================================================
 
 function escapar(valor) {
     return String(valor ?? "").replace(/[&<>"']/g, caracter => ({
@@ -54,223 +78,124 @@ function escapar(valor) {
     })[caracter]);
 }
 
-// =====================================================
-// DATOS DE DEMOSTRACIÓN
-// =====================================================
+function numero(valor) {
+    const resultado = Number(valor);
 
-// Estos valores son simulados y NO representan
-// ventas reales ni transacciones de Mercado Pago.
-
-const resumenMensual = [
-    { mes: "2026-06", ventas: 650000, pedidos: 12 },
-    { mes: "2026-07", ventas: 920000, pedidos: 17 },
-    { mes: "2026-08", ventas: 780000, pedidos: 14 },
-    { mes: "2026-09", ventas: 1350000, pedidos: 23 },
-    { mes: "2026-10", ventas: 1780000, pedidos: 31 },
-    { mes: "2026-11", ventas: 2450000, pedidos: 38 }
-];
-
-// Distribución simulada por categoría.
-// Las tres categorías suman el total mensual.
-
-const distribucionMensual = {
-    "2026-06": {
-        disenador: 300000,
-        arabe: 200000,
-        nicho: 150000
-    },
-    "2026-07": {
-        disenador: 420000,
-        arabe: 260000,
-        nicho: 240000
-    },
-    "2026-08": {
-        disenador: 340000,
-        arabe: 240000,
-        nicho: 200000
-    },
-    "2026-09": {
-        disenador: 560000,
-        arabe: 390000,
-        nicho: 400000
-    },
-    "2026-10": {
-        disenador: 720000,
-        arabe: 480000,
-        nicho: 580000
-    },
-    "2026-11": {
-        disenador: 950000,
-        arabe: 650000,
-        nicho: 850000
-    }
-};
-
-// Unidades simuladas por mes y producto.
-// Usamos IDs del catálogo real de perfumes.js.
-
-const unidadesMensuales = {
-    "2026-06": {
-        1: 4, 11: 6, 15: 5, 21: 2, 23: 2, 3: 3
-    },
-    "2026-07": {
-        1: 6, 11: 7, 15: 5, 21: 3, 23: 3, 3: 4
-    },
-    "2026-08": {
-        1: 5, 11: 6, 15: 6, 21: 2, 23: 3, 3: 4
-    },
-    "2026-09": {
-        1: 8, 11: 9, 15: 7, 21: 4, 23: 5, 3: 6
-    },
-    "2026-10": {
-        1: 10, 11: 12, 15: 9, 21: 5, 23: 7, 3: 8
-    },
-    "2026-11": {
-        1: 14, 11: 15, 15: 12, 21: 7, 23: 9, 3: 10
-    }
-};
-
-// =====================================================
-// ESTADO DEL REPORTE
-// =====================================================
-
-let periodoSeleccionado = "todos";
-
-// =====================================================
-// OBTENER DATOS FILTRADOS
-// =====================================================
-
-function obtenerMesesFiltrados() {
-    if (periodoSeleccionado === "todos") {
-        return MESES.map(mes => mes.id);
-    }
-
-    return MESES
-        .filter(mes => mes.id === periodoSeleccionado)
-        .map(mes => mes.id);
+    return Number.isFinite(resultado)
+        ? resultado
+        : 0;
 }
 
-function obtenerResumen() {
-    const meses = obtenerMesesFiltrados();
+function formatearMes(mes) {
+    if (!/^\d{4}-\d{2}$/.test(String(mes))) {
+        return String(mes ?? "");
+    }
 
-    return resumenMensual.filter(
-        registro => meses.includes(registro.mes)
+    const fecha = new Date(`${mes}-01T12:00:00Z`);
+
+    if (Number.isNaN(fecha.getTime())) {
+        return String(mes);
+    }
+
+    const texto = new Intl.DateTimeFormat("es-CL", {
+        month: "long",
+        year: "numeric",
+        timeZone: "UTC"
+    }).format(fecha);
+
+    return texto.charAt(0).toUpperCase() + texto.slice(1);
+}
+
+function fechaValida(valor) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(valor)) {
+        return false;
+    }
+
+    const fecha = new Date(`${valor}T00:00:00Z`);
+
+    return (
+        !Number.isNaN(fecha.getTime()) &&
+        fecha.toISOString().slice(0, 10) === valor
     );
 }
 
-function obtenerTotales() {
-    const resumen = obtenerResumen();
+function porcentaje(valor, total) {
+    if (total <= 0) return 0;
 
-    const ventas = resumen.reduce(
-        (suma, registro) => suma + registro.ventas,
-        0
+    return Math.max(
+        0,
+        Math.min(100, (valor / total) * 100)
     );
-
-    const pedidos = resumen.reduce(
-        (suma, registro) => suma + registro.pedidos,
-        0
-    );
-
-    return {
-        ventas,
-        pedidos,
-        promedio: pedidos > 0
-            ? Math.round(ventas / pedidos)
-            : 0,
-        meses: resumen.length
-    };
-}
-
-function obtenerCategorias() {
-    const resultado = {
-        disenador: 0,
-        arabe: 0,
-        nicho: 0
-    };
-
-    for (const mes of obtenerMesesFiltrados()) {
-        const datos = distribucionMensual[mes];
-
-        for (const categoria of Object.keys(resultado)) {
-            resultado[categoria] += datos[categoria] || 0;
-        }
-    }
-
-    return resultado;
-}
-
-function obtenerRanking() {
-    const unidades = new Map();
-
-    for (const mes of obtenerMesesFiltrados()) {
-        const registros = unidadesMensuales[mes] || {};
-
-        for (const [id, cantidad] of Object.entries(registros)) {
-            const clave = Number(id);
-
-            unidades.set(
-                clave,
-                (unidades.get(clave) || 0) + cantidad
-            );
-        }
-    }
-
-    return [...unidades.entries()]
-        .map(([id, cantidad]) => {
-            const producto = perfumes.find(
-                perfume => perfume.id === id
-            );
-
-            return producto
-                ? { ...producto, unidades: cantidad }
-                : null;
-        })
-        .filter(Boolean)
-        .sort((a, b) => b.unidades - a.unidades);
 }
 
 // =====================================================
-// VISTA PRINCIPAL
+// 3. CREAR VISTA PRINCIPAL
 // =====================================================
 
 function crearVista() {
+
     $("#admin-contenido").innerHTML = `
+
         <section class="admin-card reportes-toolbar">
 
             <div>
                 <h2>Estadísticas de ventas</h2>
+
                 <p class="reportes-subtitle">
-                    Información demostrativa de Essenzia.
+                    Análisis comercial de Essenzia.
+                    Información consultada desde SQLite.
                 </p>
             </div>
 
-            <div class="reportes-controls">
+            <div class="reportes-filtros-fecha">
 
-                <label for="filtro-periodo">
-                    Período
-                </label>
+                <div class="reportes-campo-fecha">
+                    <label for="reporte-desde">
+                        Desde
+                    </label>
 
-                <select
-                    id="filtro-periodo"
-                    class="admin-select"
+                    <input
+                        type="date"
+                        id="reporte-desde"
+                        class="admin-select"
+                    >
+                </div>
+
+                <div class="reportes-campo-fecha">
+                    <label for="reporte-hasta">
+                        Hasta
+                    </label>
+
+                    <input
+                        type="date"
+                        id="reporte-hasta"
+                        class="admin-select"
+                    >
+                </div>
+
+                <button
+                    type="button"
+                    id="aplicar-reporte"
+                    class="admin-button"
                 >
-                    <option value="todos">
-                        Todos los meses
-                    </option>
+                    Aplicar filtros
+                </button>
 
-                    ${MESES.map(mes => `
-                        <option value="${mes.id}">
-                            ${mes.nombre} 2026
-                        </option>
-                    `).join("")}
-                </select>
+                <button
+                    type="button"
+                    id="limpiar-reporte"
+                    class="admin-button"
+                >
+                    Todo el historial
+                </button>
 
                 <button
                     type="button"
                     id="exportar-reporte"
                     class="admin-button"
+                    disabled
                 >
-                    Exportar CSV
+                    ↓ Exportar CSV
                 </button>
 
             </div>
@@ -278,93 +203,393 @@ function crearVista() {
         </section>
 
         <div
-            id="reportes-indicadores"
-            class="kpi-grid"
-        ></div>
+            id="reportes-estado"
+            class="reportes-estado"
+            role="status"
+            aria-live="polite"
+        >
+            Consultando información...
+        </div>
 
-        <div class="dashboard-grid">
+        <div id="reportes-resultados" hidden>
+
+            <div
+                id="reportes-indicadores"
+                class="kpi-grid"
+            ></div>
+
+            <div class="dashboard-grid">
+
+                <section class="admin-card">
+                    <h2>Evolución de ventas</h2>
+
+                    <p class="reportes-subtitle">
+                        Ingresos mensuales de pedidos aprobados.
+                    </p>
+
+                    <div id="grafico-ventas-reporte"></div>
+                </section>
+
+                <section class="admin-card">
+                    <h2>Ventas por categoría</h2>
+
+                    <p class="reportes-subtitle">
+                        Distribución de ingresos por tipo de perfume.
+                    </p>
+
+                    <div id="grafico-categorias"></div>
+                </section>
+
+            </div>
+
+            <div class="dashboard-grid">
+
+                <section class="admin-card">
+                    <h2>Productos más vendidos</h2>
+
+                    <p class="reportes-subtitle">
+                        Ranking según unidades vendidas.
+                    </p>
+
+                    <div id="ranking-productos"></div>
+                </section>
+
+                <section class="admin-card">
+                    <h2>Estados de pago</h2>
+
+                    <p class="reportes-subtitle">
+                        Distribución de todos los pedidos del período.
+                    </p>
+
+                    <div id="reportes-estados-pago"></div>
+                </section>
+
+            </div>
 
             <section class="admin-card">
-                <h2>Evolución de ventas</h2>
-                <div id="grafico-ventas-reporte"></div>
+
+                <h2>Resumen mensual</h2>
+
+                <p class="reportes-subtitle">
+                    Detalle de ventas aprobadas por mes.
+                </p>
+
+                <div id="tabla-resumen-reporte"></div>
+
             </section>
 
-            <section class="admin-card">
-                <h2>Ventas por categoría</h2>
-                <div id="grafico-categorias"></div>
-            </section>
+            <p class="reportes-nota-final">
+                Los ingresos consideran únicamente pedidos
+                con pago aprobado. Las fechas corresponden
+                a la creación de los pedidos según SQLite.
+                Información del entorno de pruebas de Essenzia.
+            </p>
 
         </div>
 
-        <section class="admin-card">
-            <h2>Productos más vendidos</h2>
-            <div id="ranking-productos"></div>
-        </section>
-
-        <section class="admin-card">
-            <h2>Resumen mensual</h2>
-            <div id="tabla-resumen-reporte"></div>
-        </section>
     `;
 }
 
 // =====================================================
-// INDICADORES
+// 4. MENSAJES DE ESTADO
+// =====================================================
+
+function mostrarEstado(mensaje, tipo = "info") {
+
+    const elemento = $("#reportes-estado");
+
+    if (!elemento) return;
+
+    elemento.textContent = mensaje;
+
+    elemento.className =
+        `reportes-estado reportes-estado-${tipo}`;
+}
+
+function configurarCarga(estado) {
+
+    cargando = estado;
+
+    $("#aplicar-reporte").disabled = estado;
+    $("#limpiar-reporte").disabled = estado;
+    $("#reporte-desde").disabled = estado;
+    $("#reporte-hasta").disabled = estado;
+
+    $("#exportar-reporte").disabled =
+        estado || !reporteActual;
+
+    $("#aplicar-reporte").textContent = estado
+        ? "Consultando..."
+        : "Aplicar filtros";
+}
+
+// =====================================================
+// 5. CONSULTAR API
+// =====================================================
+
+async function cargarReporte() {
+
+    if (cargando) return;
+
+    const desde = $("#reporte-desde").value;
+    const hasta = $("#reporte-hasta").value;
+
+    if (
+        (desde && !hasta) ||
+        (!desde && hasta)
+    ) {
+        mostrarEstado(
+            "Debes seleccionar ambas fechas.",
+            "error"
+        );
+
+        return;
+    }
+
+    if (
+        desde &&
+        hasta &&
+        (!fechaValida(desde) || !fechaValida(hasta))
+    ) {
+        mostrarEstado(
+            "El rango de fechas no es válido.",
+            "error"
+        );
+
+        return;
+    }
+
+    if (desde && hasta && desde > hasta) {
+
+        mostrarEstado(
+            "La fecha inicial no puede superar la fecha final.",
+            "error"
+        );
+
+        return;
+    }
+
+    reporteActual = null;
+
+    configurarCarga(true);
+
+    $("#reportes-resultados").hidden = true;
+
+    mostrarEstado(
+        "Consultando estadísticas desde SQLite..."
+    );
+
+    try {
+
+        const url = new URL(
+            `${API_URL}/api/admin/reportes`
+        );
+
+        if (desde && hasta) {
+
+            url.searchParams.set("desde", desde);
+            url.searchParams.set("hasta", hasta);
+
+        }
+
+        const respuesta = await fetch(url, {
+            method: "GET",
+            credentials: "include",
+            cache: "no-store"
+        });
+
+        if (respuesta.status === 401) {
+            throw new Error(
+                "Tu sesión ha expirado. Inicia sesión nuevamente."
+            );
+        }
+
+        if (respuesta.status === 403) {
+            throw new Error(
+                "No tienes permisos para consultar reportes."
+            );
+        }
+
+        if (!respuesta.ok) {
+
+            const error = await respuesta.json()
+                .catch(() => ({}));
+
+            throw new Error(
+                error.error ||
+                "No se pudo consultar el reporte."
+            );
+        }
+
+        const datos = await respuesta.json();
+
+        if (
+            !datos.resumen ||
+            datos.moneda !== "CLP" ||
+            !Array.isArray(datos.evolucion) ||
+            !Array.isArray(datos.categorias) ||
+            !Array.isArray(datos.ranking) ||
+            !Array.isArray(datos.estadosPago)
+        ) {
+            throw new Error(
+                "La respuesta del servidor no es válida."
+            );
+        }
+
+        reporteActual = datos;
+
+        renderizarReporte();
+
+        $("#reportes-resultados").hidden = false;
+
+        const fechaActualizacion =
+            new Date(datos.generadoEn);
+
+        const fechaTexto =
+            Number.isNaN(fechaActualizacion.getTime())
+                ? ""
+                : fechaActualizacion.toLocaleString("es-CL");
+
+        mostrarEstado(
+            "● Gestión conectada a SQLite." +
+            (
+                fechaTexto
+                    ? ` Última actualización: ${fechaTexto}`
+                    : ""
+            ),
+            "success"
+        );
+
+    } catch (error) {
+
+        console.error(
+            "Error consultando reportes:",
+            error
+        );
+
+        reporteActual = null;
+
+        $("#reportes-resultados").hidden = true;
+
+        mostrarEstado(
+            error.message ||
+            "No se pudo cargar el reporte.",
+            "error"
+        );
+
+    } finally {
+
+        configurarCarga(false);
+
+    }
+
+}
+
+// =====================================================
+// 6. INDICADORES PRINCIPALES
 // =====================================================
 
 function renderIndicadores() {
-    const datos = obtenerTotales();
+
+    const resumen = reporteActual.resumen;
 
     $("#reportes-indicadores").innerHTML = `
+
         <article class="kpi-card">
-            <small>Ingresos</small>
-            <strong>${CLP(datos.ventas)}</strong>
-            <span>Ventas demostrativas</span>
+
+            <small>Ingresos aprobados</small>
+
+            <strong>
+                ${CLP(resumen.ventas)}
+            </strong>
+
+            <span>
+                Ventas del período en CLP
+            </span>
+
         </article>
 
         <article class="kpi-card">
-            <small>Pedidos</small>
-            <strong>${datos.pedidos}</strong>
-            <span>Pedidos simulados</span>
+
+            <small>Pedidos aprobados</small>
+
+            <strong>
+                ${numero(resumen.pedidos)}
+            </strong>
+
+            <span>
+                Compras con pago confirmado
+            </span>
+
         </article>
 
         <article class="kpi-card">
+
             <small>Ticket promedio</small>
-            <strong>${CLP(datos.promedio)}</strong>
-            <span>Ingreso promedio por pedido</span>
+
+            <strong>
+                ${CLP(resumen.ticketPromedio)}
+            </strong>
+
+            <span>
+                Ingreso promedio por pedido
+            </span>
+
         </article>
 
         <article class="kpi-card">
-            <small>Meses analizados</small>
-            <strong>${datos.meses}</strong>
-            <span>Período seleccionado</span>
+
+            <small>Unidades vendidas</small>
+
+            <strong>
+                ${numero(resumen.unidadesVendidas)}
+            </strong>
+
+            <span>
+                Productos en pedidos aprobados
+            </span>
+
         </article>
+
     `;
+
 }
 
 // =====================================================
-// GRÁFICO DE VENTAS
+// 7. EVOLUCIÓN MENSUAL DE VENTAS
 // =====================================================
 
 function renderGraficoVentas() {
-    const datos = obtenerResumen();
+
+    const datos = reporteActual.evolucion;
+
+    const contenedor = $("#grafico-ventas-reporte");
+
+    if (!datos.length) {
+
+        contenedor.innerHTML = `
+            <p class="reportes-vacio">
+                No existen ventas aprobadas en este período.
+            </p>
+        `;
+
+        return;
+    }
 
     const maximo = Math.max(
         1,
-        ...datos.map(registro => registro.ventas)
+        ...datos.map(registro => numero(registro.ventas))
     );
 
     const columnas = datos.map(registro => {
-        const mes = MESES.find(
-            item => item.id === registro.mes
-        );
 
-        const altura = Math.max(
-            5,
-            Math.round((registro.ventas / maximo) * 100)
+        const altura = porcentaje(
+            numero(registro.ventas),
+            maximo
         );
 
         return `
+
             <div class="reportes-chart-column">
 
                 <div class="reportes-chart-value">
@@ -382,50 +607,98 @@ function renderGraficoVentas() {
                 </div>
 
                 <small>
-                    ${escapar(mes?.nombre || registro.mes)}
+                    ${escapar(formatearMes(registro.mes))}
                 </small>
 
             </div>
+
         `;
+
     }).join("");
 
-    $("#grafico-ventas-reporte").innerHTML = `
+    contenedor.innerHTML = `
+
+        <div class="reportes-total-periodo">
+
+            <small>Total del período</small>
+
+            <strong>
+                ${CLP(reporteActual.resumen.ventas)}
+            </strong>
+
+        </div>
+
         <div class="reportes-chart">
             ${columnas}
         </div>
+
     `;
+
 }
 
 // =====================================================
-// VENTAS POR CATEGORÍA
+// 8. VENTAS POR CATEGORÍA
 // =====================================================
 
 function renderCategorias() {
-    const categorias = obtenerCategorias();
 
-    const total = Object.values(categorias).reduce(
-        (suma, valor) => suma + valor,
-        0
-    );
+    const categorias = new Map([
+        ["disenador", 0],
+        ["arabe", 0],
+        ["nicho", 0]
+    ]);
 
-    const contenido = Object.entries(categorias)
+    for (const registro of reporteActual.categorias) {
+
+        const clave = String(
+            registro.categoria || "sin_categoria"
+        );
+
+        categorias.set(
+            clave,
+            (categorias.get(clave) || 0) +
+            numero(registro.ventas)
+        );
+
+    }
+
+    const total = [...categorias.values()]
+        .reduce((suma, valor) => suma + valor, 0);
+
+    const contenido = [...categorias.entries()]
         .map(([categoria, ventas]) => {
-            const porcentaje = total > 0
-                ? (ventas / total) * 100
-                : 0;
+
+            const avance = porcentaje(ventas, total);
+
+            const nombre = Object.hasOwn(
+                CATEGORIAS,
+                categoria
+            )
+                ? CATEGORIAS[categoria]
+                : categoria;
+
+            const color = Object.hasOwn(
+                COLORES,
+                categoria
+            )
+                ? COLORES[categoria]
+                : "#999999";
 
             return `
+
                 <div class="reportes-category-item">
 
                     <div class="reportes-category-heading">
 
                         <span>
+
                             <i
                                 class="reportes-category-dot"
-                                style="background: ${COLORES[categoria]}"
+                                style="background: ${color}"
                             ></i>
 
-                            ${CATEGORIAS[categoria]}
+                            ${escapar(nombre)}
+
                         </span>
 
                         <strong>
@@ -439,45 +712,57 @@ function renderCategorias() {
                         <div
                             class="reportes-progress-fill"
                             style="
-                                width: ${porcentaje}%;
-                                background: ${COLORES[categoria]};
+                                width: ${avance}%;
+                                background: ${color};
                             "
                         ></div>
 
                     </div>
 
                     <small>
-                        ${porcentaje.toFixed(1)}% de las ventas
+                        ${avance.toFixed(1)}% de las ventas
                     </small>
 
                 </div>
+
             `;
+
         }).join("");
 
     $("#grafico-categorias").innerHTML = `
+
         <div class="reportes-categories">
             ${contenido}
         </div>
+
     `;
+
 }
 
 // =====================================================
-// RANKING DE PRODUCTOS
+// 9. RANKING DE PRODUCTOS
 // =====================================================
 
 function renderRanking() {
-    const ranking = obtenerRanking().slice(0, 6);
+
+    const ranking = reporteActual.ranking.slice(0, 10);
 
     const maximo = Math.max(
         1,
-        ...ranking.map(producto => producto.unidades)
+        ...ranking.map(producto =>
+            numero(producto.unidades)
+        )
     );
 
     const filas = ranking.map((producto, indice) => {
-        const porcentaje =
-            (producto.unidades / maximo) * 100;
+
+        const avance = porcentaje(
+            numero(producto.unidades),
+            maximo
+        );
 
         return `
+
             <div class="reportes-ranking-row">
 
                 <span class="reportes-ranking-position">
@@ -495,135 +780,395 @@ function renderRanking() {
                     </small>
 
                     <div class="reportes-progress">
+
                         <div
                             class="reportes-progress-fill"
                             style="
-                                width: ${porcentaje}%;
+                                width: ${avance}%;
                                 background: #d4af37;
                             "
                         ></div>
+
                     </div>
 
                 </div>
 
-                <strong class="reportes-ranking-units">
-                    ${producto.unidades} uds.
-                </strong>
+                <div class="reportes-ranking-resultado">
+
+                    <strong class="reportes-ranking-units">
+                        ${numero(producto.unidades)} uds.
+                    </strong>
+
+                    <small>
+                        ${CLP(producto.ventas)}
+                    </small>
+
+                </div>
 
             </div>
+
         `;
+
     }).join("");
 
-    $("#ranking-productos").innerHTML =
-        filas || "<p>No hay datos disponibles.</p>";
+    $("#ranking-productos").innerHTML = filas || `
+
+        <p class="reportes-vacio">
+            No hay productos vendidos en este período.
+        </p>
+
+    `;
+
 }
 
 // =====================================================
-// TABLA DE RESUMEN
+// 10. ESTADOS DE PAGO
+// =====================================================
+
+function renderEstadosPago() {
+
+    const estados = reporteActual.estadosPago;
+
+    const total = estados.reduce(
+        (suma, registro) =>
+            suma + numero(registro.cantidad),
+        0
+    );
+
+    const filas = estados.map(registro => {
+
+        const estado = String(registro.estado ?? "");
+
+        const cantidad = numero(registro.cantidad);
+
+        const avance = porcentaje(cantidad, total);
+
+        const nombre = Object.hasOwn(ESTADOS, estado)
+            ? ESTADOS[estado]
+            : estado;
+
+        const color = Object.hasOwn(
+            COLORES_ESTADOS,
+            estado
+        )
+            ? COLORES_ESTADOS[estado]
+            : "#999999";
+
+        return `
+
+            <div class="reportes-category-item">
+
+                <div class="reportes-category-heading">
+
+                    <span>
+                        ${escapar(nombre)}
+                    </span>
+
+                    <strong>
+                        ${cantidad} (${avance.toFixed(1)}%)
+                    </strong>
+
+                </div>
+
+                <div class="reportes-progress">
+
+                    <div
+                        class="reportes-progress-fill"
+                        style="
+                            width: ${avance}%;
+                            background: ${color};
+                        "
+                    ></div>
+
+                </div>
+
+            </div>
+
+        `;
+
+    }).join("");
+
+    $("#reportes-estados-pago").innerHTML = `
+
+        <div class="reportes-total-periodo">
+
+            <small>Total de pedidos</small>
+
+            <strong>${total}</strong>
+
+        </div>
+
+        <div class="reportes-categories">
+
+            ${filas || `
+                <p class="reportes-vacio">
+                    No existen pedidos en este período.
+                </p>
+            `}
+
+        </div>
+
+    `;
+
+}
+
+// =====================================================
+// 11. TABLA DE RESUMEN MENSUAL
 // =====================================================
 
 function renderTablaResumen() {
-    const filas = obtenerResumen().map(registro => {
-        const mes = MESES.find(
-            item => item.id === registro.mes
-        );
 
-        const promedio = registro.pedidos > 0
-            ? registro.ventas / registro.pedidos
-            : 0;
+    const datos = reporteActual.evolucion;
 
-        return `
-            <tr>
-                <td>
-                    ${escapar(mes?.nombre || registro.mes)}
-                </td>
+    const resumen = reporteActual.resumen;
 
-                <td>
-                    ${registro.pedidos}
-                </td>
+    const filas = datos.map(registro => `
 
-                <td>
-                    ${CLP(registro.ventas)}
-                </td>
+        <tr>
 
-                <td>
-                    ${CLP(promedio)}
-                </td>
-            </tr>
-        `;
-    }).join("");
+            <td>
+                ${escapar(formatearMes(registro.mes))}
+            </td>
+
+            <td>
+                ${numero(registro.pedidos)}
+            </td>
+
+            <td>
+                ${CLP(registro.ventas)}
+            </td>
+
+            <td>
+                ${CLP(registro.ticketPromedio)}
+            </td>
+
+        </tr>
+
+    `).join("");
 
     $("#tabla-resumen-reporte").innerHTML = `
+
         <div class="table-wrap">
 
             <table class="admin-table">
 
                 <thead>
+
                     <tr>
                         <th>Mes</th>
-                        <th>Pedidos</th>
+                        <th>Pedidos aprobados</th>
                         <th>Ingresos</th>
                         <th>Ticket promedio</th>
                     </tr>
+
                 </thead>
 
                 <tbody>
-                    ${filas}
+
+                    ${filas || `
+                        <tr>
+                            <td colspan="4">
+                                No hay ventas en este período.
+                            </td>
+                        </tr>
+                    `}
+
                 </tbody>
+
+                <tfoot>
+
+                    <tr class="reportes-fila-total">
+
+                        <td>
+                            <strong>Total del período</strong>
+                        </td>
+
+                        <td>
+                            <strong>
+                                ${numero(resumen.pedidos)}
+                            </strong>
+                        </td>
+
+                        <td>
+                            <strong>
+                                ${CLP(resumen.ventas)}
+                            </strong>
+                        </td>
+
+                        <td>
+                            <strong>
+                                ${CLP(resumen.ticketPromedio)}
+                            </strong>
+                        </td>
+
+                    </tr>
+
+                </tfoot>
 
             </table>
 
         </div>
+
     `;
+
 }
 
 // =====================================================
-// EXPORTAR CSV
+// 12. EXPORTACIÓN CSV
 // =====================================================
 
 function escaparCSV(valor) {
+
     const texto = String(valor ?? "");
 
-    // Evita que Excel interprete valores como fórmulas.
     const seguro = /^[\s]*[=+\-@]/.test(texto)
         ? "'" + texto
         : texto;
 
     return `"${seguro.replace(/"/g, '""')}"`;
+
 }
 
 function exportarCSV() {
+
+    if (!reporteActual || cargando) return;
+
+    const resumen = reporteActual.resumen;
+
+    const periodo = reporteActual.periodo || {};
+
     const filas = [
+
+        ["ESSENZIA - REPORTE COMERCIAL"],
+
+        ["Entorno", "TEST"],
+
+        [
+            "Desde",
+            periodo.desde || "Inicio del historial"
+        ],
+
+        [
+            "Hasta",
+            periodo.hasta || "Todo el historial"
+        ],
+
+        [],
+
+        ["INDICADORES PRINCIPALES"],
+
+        ["Ingresos CLP", numero(resumen.ventas)],
+
+        ["Pedidos aprobados", numero(resumen.pedidos)],
+
+        [
+            "Ticket promedio CLP",
+            numero(resumen.ticketPromedio)
+        ],
+
+        [
+            "Unidades vendidas",
+            numero(resumen.unidadesVendidas)
+        ],
+
+        [],
+
+        ["RESUMEN MENSUAL"],
+
         [
             "Mes",
-            "Pedidos",
+            "Pedidos aprobados",
             "Ingresos CLP",
             "Ticket promedio CLP"
         ]
+
     ];
 
-    for (const registro of obtenerResumen()) {
-        const mes = MESES.find(
-            item => item.id === registro.mes
-        );
+    for (const registro of reporteActual.evolucion) {
 
         filas.push([
-            `${mes?.nombre || registro.mes} 2026`,
-            registro.pedidos,
-            registro.ventas,
-            registro.pedidos > 0
-                ? Math.round(
-                    registro.ventas / registro.pedidos
-                )
-                : 0
+            formatearMes(registro.mes),
+            numero(registro.pedidos),
+            numero(registro.ventas),
+            numero(registro.ticketPromedio)
         ]);
+
+    }
+
+    filas.push(
+        [],
+        ["VENTAS POR CATEGORIA"],
+        ["Categoria", "Unidades", "Ingresos CLP"]
+    );
+
+    for (const registro of reporteActual.categorias) {
+
+        const categoria = String(registro.categoria ?? "");
+
+        filas.push([
+
+            Object.hasOwn(CATEGORIAS, categoria)
+                ? CATEGORIAS[categoria]
+                : categoria,
+
+            numero(registro.unidades),
+
+            numero(registro.ventas)
+
+        ]);
+
+    }
+
+    filas.push(
+        [],
+        ["PRODUCTOS MAS VENDIDOS"],
+        [
+            "ID",
+            "Producto",
+            "Marca",
+            "Unidades",
+            "Ingresos CLP"
+        ]
+    );
+
+    for (const producto of reporteActual.ranking) {
+
+        filas.push([
+            producto.id,
+            producto.nombre,
+            producto.marca,
+            numero(producto.unidades),
+            numero(producto.ventas)
+        ]);
+
+    }
+
+    filas.push(
+        [],
+        ["ESTADOS DE PAGO"],
+        ["Estado", "Cantidad"]
+    );
+
+    for (const registro of reporteActual.estadosPago) {
+
+        const estado = String(registro.estado ?? "");
+
+        filas.push([
+
+            Object.hasOwn(ESTADOS, estado)
+                ? ESTADOS[estado]
+                : estado,
+
+            numero(registro.cantidad)
+
+        ]);
+
     }
 
     const contenido = filas
         .map(fila => fila.map(escaparCSV).join(";"))
         .join("\r\n");
 
-    // BOM UTF-8 para compatibilidad con Excel.
     const archivo = new Blob(
         ["\uFEFF" + contenido],
         {
@@ -635,46 +1180,71 @@ function exportarCSV() {
 
     const enlace = document.createElement("a");
 
+    const nombrePeriodo =
+        periodo.desde && periodo.hasta
+            ? `${periodo.desde}_${periodo.hasta}`
+            : "historico";
+
     enlace.href = url;
+
     enlace.download =
-        `essenzia-reporte-${periodoSeleccionado}.csv`;
+        `essenzia-reporte-${nombrePeriodo}.csv`;
 
     document.body.appendChild(enlace);
+
     enlace.click();
+
     enlace.remove();
 
-    URL.revokeObjectURL(url);
+    setTimeout(() => {
+        URL.revokeObjectURL(url);
+    }, 1000);
+
 }
 
 // =====================================================
-// ACTUALIZAR REPORTE
+// 13. RENDERIZAR REPORTE COMPLETO
 // =====================================================
 
-function actualizarReportes() {
+function renderizarReporte() {
+
+    if (!reporteActual) return;
+
     renderIndicadores();
+
     renderGraficoVentas();
+
     renderCategorias();
+
     renderRanking();
+
+    renderEstadosPago();
+
     renderTablaResumen();
+
 }
 
 // =====================================================
-// INICIALIZACIÓN
+// 14. CONFIGURAR EVENTOS
 // =====================================================
 
-export function iniciarGestionReportes() {
-    if (!$("#admin-contenido")) return;
+function configurarEventos() {
 
-    periodoSeleccionado = "todos";
+    $("#aplicar-reporte").addEventListener(
+        "click",
+        cargarReporte
+    );
 
-    crearVista();
-    actualizarReportes();
+    $("#limpiar-reporte").addEventListener(
+        "click",
+        () => {
 
-    $("#filtro-periodo").addEventListener(
-        "change",
-        evento => {
-            periodoSeleccionado = evento.target.value;
-            actualizarReportes();
+            $("#reporte-desde").value = "";
+
+            $("#reporte-hasta").value = "";
+
+            cargarReporte();
+
         }
     );
 
@@ -682,4 +1252,25 @@ export function iniciarGestionReportes() {
         "click",
         exportarCSV
     );
+
+}
+
+// =====================================================
+// 15. INICIALIZACIÓN
+// =====================================================
+
+export function iniciarGestionReportes() {
+
+    if (!$("#admin-contenido")) return;
+
+    reporteActual = null;
+
+    cargando = false;
+
+    crearVista();
+
+    configurarEventos();
+
+    cargarReporte();
+
 }

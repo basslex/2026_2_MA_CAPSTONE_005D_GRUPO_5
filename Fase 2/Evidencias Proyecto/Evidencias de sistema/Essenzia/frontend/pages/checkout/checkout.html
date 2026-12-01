@@ -1,0 +1,597 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <meta name="referrer" content="no-referrer">
+
+    <title>Finalizar compra | Essenzia</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+
+    <link
+        rel="preconnect"
+        href="https://fonts.gstatic.com"
+        crossorigin
+    >
+
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@400;500;600;700&display=swap"
+        rel="stylesheet"
+    >
+
+    <link rel="stylesheet" href="../../css/checkout.css">
+
+    <script src="../../js/checkout.js" defer></script>
+</head>
+
+<body>
+
+    <!-- HEADER -->
+
+    <header class="checkout-header">
+        <div class="header-container">
+
+            <a href="../../index.html" class="brand">
+                ESSENZIA
+                <span>PERFUMERÍA</span>
+            </a>
+
+            <div class="secure-header">
+                <svg
+                    width="19"
+                    height="19"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.6"
+                >
+                    <rect x="4" y="11" width="16" height="10" rx="2"/>
+                    <path d="M8 11V7a4 4 0 0 1 8 0v4"/>
+                </svg>
+
+                Compra segura
+            </div>
+
+        </div>
+    </header>
+
+    <main class="checkout-container">
+
+        <!-- PROGRESO -->
+
+        <nav class="checkout-progress" aria-label="Progreso de compra">
+
+            <a href="../../index.html" class="step completed">
+                <span class="step-number">✓</span>
+                <span>Carrito</span>
+            </a>
+
+            <span class="step-line"></span>
+
+            <div class="step active" aria-current="step">
+                <span class="step-number">2</span>
+                <span>Tus datos</span>
+            </div>
+
+            <span class="step-line"></span>
+
+            <div class="step">
+                <span class="step-number">3</span>
+                <span>Pago</span>
+            </div>
+
+        </nav>
+
+        <!-- TÍTULO -->
+
+        <section class="checkout-heading">
+
+            <span class="eyebrow">
+                ESSENZIA EXPERIENCE
+            </span>
+
+            <h1>Finaliza tu compra</h1>
+
+            <p>
+                Estás a un paso de descubrir tu próxima
+                fragancia favorita.
+            </p>
+
+        </section>
+
+        <div
+            id="checkout-error"
+            class="message error-message"
+            role="alert"
+            hidden
+        ></div>
+
+        <div class="checkout-layout">
+
+            <!-- FORMULARIO -->
+
+            <div class="checkout-main">
+
+                <!-- MODALIDAD DE COMPRA -->
+
+                <section class="checkout-card">
+
+                    <div class="section-heading">
+                        <span class="section-number">01</span>
+                        <h2>Modalidad de compra</h2>
+                    </div>
+
+                    <div class="purchase-options">
+
+                        <label class="purchase-option">
+
+                            <input
+                                type="radio"
+                                name="modalidad"
+                                value="invitado"
+                                checked
+                            >
+
+                            <div class="option-content">
+
+                                <strong>Comprar como invitado</strong>
+
+                                <span>
+                                    No necesitas crear una cuenta.
+                                </span>
+
+                            </div>
+
+                        </label>
+
+                        <label class="purchase-option">
+
+                            <input
+                                type="radio"
+                                name="modalidad"
+                                value="cuenta"
+                            >
+
+                            <div class="option-content">
+
+                                <strong>Comprar con mi cuenta</strong>
+
+                                <span>
+                                    Asocia la compra a tu perfil.
+                                </span>
+
+                            </div>
+
+                        </label>
+
+                    </div>
+
+                    <div
+                        id="session-message"
+                        class="session-message"
+                        aria-live="polite"
+                    >
+                        Comprobando sesión...
+                    </div>
+
+                    <!-- LOGIN INTEGRADO -->
+
+                    <div id="login-panel" class="login-panel" hidden>
+
+                        <h3>Inicia sesión</h3>
+
+                        <p>
+                            Accede a tu cuenta sin abandonar
+                            el proceso de compra.
+                        </p>
+
+                        <form id="login-form">
+
+                            <div class="field">
+
+                                <label for="login-email">
+                                    Correo electrónico
+                                </label>
+
+                                <input
+                                    type="email"
+                                    id="login-email"
+                                    autocomplete="username"
+                                    maxlength="254"
+                                    required
+                                >
+
+                            </div>
+
+                            <div class="field">
+
+                                <label for="login-password">
+                                    Contraseña
+                                </label>
+
+                                <input
+                                    type="password"
+                                    id="login-password"
+                                    autocomplete="current-password"
+                                    required
+                                >
+
+                            </div>
+
+                            <div
+                                id="login-error"
+                                class="message error-message"
+                                role="alert"
+                                hidden
+                            ></div>
+
+                            <button
+                                type="submit"
+                                id="login-button"
+                                class="secondary-button"
+                            >
+                                Iniciar sesión
+                            </button>
+
+                        </form>
+
+                    </div>
+
+                </section>
+
+                <!-- FORMULARIO COMPARTIDO -->
+
+                <form id="checkout-form">
+
+                    <!-- CONTACTO -->
+
+                    <section class="checkout-card">
+
+                        <div class="section-heading">
+                            <span class="section-number">02</span>
+                            <h2>Información de contacto</h2>
+                        </div>
+
+                        <p class="section-description">
+                            Ingresa los datos de contacto
+                            correspondientes a este pedido.
+                        </p>
+
+                        <div class="field">
+
+                            <label for="nombre">
+                                Nombre completo *
+                            </label>
+
+                            <input
+                                type="text"
+                                id="nombre"
+                                name="nombre"
+                                placeholder="Nombre y apellido"
+                                autocomplete="name"
+                                minlength="2"
+                                maxlength="120"
+                                required
+                            >
+
+                        </div>
+
+                        <div class="field">
+
+                            <label for="email">
+                                Correo electrónico *
+                            </label>
+
+                            <input
+                                type="email"
+                                id="email"
+                                name="email"
+                                placeholder="correo@ejemplo.cl"
+                                autocomplete="email"
+                                maxlength="254"
+                                required
+                            >
+
+                        </div>
+
+                        <div class="field">
+
+                            <label for="telefono">
+                                Teléfono *
+                            </label>
+
+                            <input
+                                type="tel"
+                                id="telefono"
+                                name="telefono"
+                                placeholder="+56 9 1234 5678"
+                                autocomplete="tel"
+                                minlength="8"
+                                maxlength="25"
+                                required
+                            >
+
+                        </div>
+
+                    </section>
+
+                    <!-- DESPACHO -->
+
+                    <section class="checkout-card">
+
+                        <div class="section-heading">
+                            <span class="section-number">03</span>
+                            <h2>Dirección de entrega</h2>
+                        </div>
+
+                        <p class="section-description">
+                            Indica dónde deseas recibir tu pedido.
+                        </p>
+
+                        <div class="field">
+
+                            <label for="pais">País</label>
+
+                            <input
+                                type="text"
+                                id="pais"
+                                value="Chile"
+                                readonly
+                            >
+
+                        </div>
+
+                        <div class="field-row">
+
+                            <div class="field">
+
+                                <label for="region">
+                                    Región *
+                                </label>
+
+                                <select
+                                    id="region"
+                                    name="region"
+                                    autocomplete="address-level1"
+                                    required
+                                >
+                                    <option value="">
+                                        Selecciona una región
+                                    </option>
+                                </select>
+
+                            </div>
+
+                            <div class="field">
+
+                                <label for="comuna">
+                                    Comuna *
+                                </label>
+
+                                <input
+                                    type="text"
+                                    id="comuna"
+                                    name="comuna"
+                                    placeholder="Ej. Providencia"
+                                    autocomplete="address-level2"
+                                    minlength="2"
+                                    maxlength="100"
+                                    required
+                                >
+
+                            </div>
+
+                        </div>
+
+                        <div class="field">
+
+                            <label for="direccion">
+                                Dirección *
+                            </label>
+
+                            <input
+                                type="text"
+                                id="direccion"
+                                name="direccion"
+                                placeholder="Calle y numeración"
+                                autocomplete="address-line1"
+                                minlength="5"
+                                maxlength="250"
+                                required
+                            >
+
+                        </div>
+
+                        <div class="field">
+
+                            <label for="direccion-adicional">
+                                Información adicional
+                                <span class="optional">
+                                    (Opcional)
+                                </span>
+                            </label>
+
+                            <textarea
+                                id="direccion-adicional"
+                                name="direccionAdicional"
+                                placeholder="Departamento, oficina, referencias..."
+                                autocomplete="address-line2"
+                                maxlength="300"
+                                rows="3"
+                            ></textarea>
+
+                        </div>
+
+                    </section>
+
+                    <!-- MÉTODO DE PAGO -->
+
+                    <section class="checkout-card">
+
+                        <div class="section-heading">
+                            <span class="section-number">04</span>
+                            <h2>Método de pago</h2>
+                        </div>
+
+                        <div class="payment-method">
+
+                            <div class="payment-logo">
+                                MP
+                            </div>
+
+                            <div>
+                                <strong>Mercado Pago</strong>
+
+                                <p>
+                                    Paga de forma segura desde
+                                    la plataforma de Mercado Pago.
+                                </p>
+                            </div>
+
+                            <span class="payment-selected">✓</span>
+
+                        </div>
+
+                        <p class="payment-note">
+                            Serás redirigido a Mercado Pago
+                            para completar tu compra.
+                            Essenzia no almacena los datos
+                            de tu tarjeta.
+                        </p>
+
+                    </section>
+
+                </form>
+
+            </div>
+
+            <!-- RESUMEN DEL PEDIDO -->
+
+            <aside class="checkout-sidebar">
+
+                <section class="checkout-card order-summary">
+
+                    <div class="summary-heading">
+
+                        <h2>Tu pedido</h2>
+
+                        <span id="summary-count">
+                            0 productos
+                        </span>
+
+                    </div>
+
+                    <div
+                        id="summary-products"
+                        class="summary-products"
+                        aria-live="polite"
+                    >
+                        <p class="loading-message">
+                            Cargando productos...
+                        </p>
+                    </div>
+
+                    <div class="summary-totals">
+
+                        <div class="summary-row">
+                            <span>Subtotal</span>
+                            <strong id="summary-subtotal">$0</strong>
+                        </div>
+
+                        <div class="summary-row">
+                            <span>Despacho</span>
+                            <span>Por definir</span>
+                        </div>
+
+                        <div class="summary-total">
+                            <span>Total de productos</span>
+                            <strong id="summary-total">$0</strong>
+                        </div>
+
+                        <p class="currency-note">
+                            Valores expresados en pesos chilenos.
+                            Despacho no incluido.
+                        </p>
+
+                    </div>
+
+                    <button
+                        type="submit"
+                        form="checkout-form"
+                        id="checkout-button"
+                        class="checkout-button"
+                        disabled
+                    >
+                        Continuar a Mercado Pago
+                        <span aria-hidden="true">→</span>
+                    </button>
+
+                    <div class="secure-payment">
+
+                        <svg
+                            width="17"
+                            height="17"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="1.6"
+                        >
+                            <rect x="4" y="11" width="16" height="10" rx="2"/>
+                            <path d="M8 11V7a4 4 0 0 1 8 0v4"/>
+                        </svg>
+
+                        Pago procesado por Mercado Pago
+
+                    </div>
+
+                    <a
+                        href="../../index.html"
+                        class="back-link"
+                    >
+                        ← Volver a la tienda
+                    </a>
+
+                </section>
+
+                <section class="trust-card">
+
+                    <span class="trust-icon">✧</span>
+
+                    <div>
+
+                        <strong>La experiencia Essenzia</strong>
+
+                        <p>
+                            Fragancias seleccionadas para
+                            expresar tu esencia.
+                        </p>
+
+                    </div>
+
+                </section>
+
+            </aside>
+
+        </div>
+
+    </main>
+
+    <footer class="checkout-footer">
+
+        <span class="footer-brand">ESSENZIA</span>
+
+        <p>
+            © 2026 Essenzia. Todos los derechos reservados.
+        </p>
+
+    </footer>
+
+</body>
+</html>

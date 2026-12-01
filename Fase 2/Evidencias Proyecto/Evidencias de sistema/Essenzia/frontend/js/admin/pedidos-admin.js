@@ -1,16 +1,27 @@
-
 /* =====================================================
-   ESSENZIA - GESTIÓN DE PEDIDOS
+   ESSENZIA - GESTIÓN REAL DE PEDIDOS
    Archivo: frontend/js/admin/pedidos-admin.js
 
-   PROTOTIPO:
-   - Pedidos demostrativos
-   - Detalle de cada compra
+   Funcionalidades:
+   - Consultar pedidos desde SQLite
+   - Clientes registrados e invitados
+   - Indicadores administrativos
    - Búsqueda y filtros
-   - Gestión de preparación y despacho
-   - Historial de cambios
-   - Sin modificar estados de pago reales
+   - Detalle de productos comprados
+   - Información de despacho
+   - Actualización de preparación
+   - Historial persistente
 ===================================================== */
+
+// =====================================================
+// 1. CONFIGURACIÓN
+// =====================================================
+
+const API_URL = window.location.port === "5500"
+    ? `${window.location.protocol}//${window.location.hostname}:3000`
+    : window.location.origin;
+
+const API_PEDIDOS = `${API_URL}/api/admin/pedidos`;
 
 const $ = selector => document.querySelector(selector);
 
@@ -20,142 +31,121 @@ const CLP = numero => new Intl.NumberFormat("es-CL", {
     maximumFractionDigits: 0
 }).format(numero);
 
-function escapar(valor) {
-    return String(valor ?? "").replace(/[&<>"']/g, caracter => ({
-        "&": "&amp;",
-        "<": "&lt;",
-        ">": "&gt;",
-        '"': "&quot;",
-        "'": "&#39;"
-    })[caracter]);
-}
-
-// =====================================================
-// PEDIDOS DE DEMOSTRACIÓN
-// =====================================================
-
-const pedidos = [
-    {
-        id: "ESS-001",
-        fecha: "2026-11-05",
-        cliente: "Cliente de ejemplo 1",
-        email: "cliente1@example.com",
-        pago: "Aprobado",
-        preparacion: "Pendiente",
-        productos: [
-            {
-                nombre: "Sauvage Eau de Parfum",
-                marca: "Dior",
-                cantidad: 1,
-                precio: 119990
-            }
-        ],
-        historial: [
-            {
-                fecha: "2026-11-05",
-                descripcion: "Pedido registrado (demo)"
-            }
-        ]
-    },
-    {
-        id: "ESS-002",
-        fecha: "2026-11-06",
-        cliente: "Cliente de ejemplo 2",
-        email: "cliente2@example.com",
-        pago: "Pendiente",
-        preparacion: "Pendiente",
-        productos: [
-            {
-                nombre: "Khamrah",
-                marca: "Lattafa",
-                cantidad: 1,
-                precio: 49990
-            }
-        ],
-        historial: [
-            {
-                fecha: "2026-11-06",
-                descripcion: "Pedido registrado (demo)"
-            }
-        ]
-    },
-    {
-        id: "ESS-003",
-        fecha: "2026-11-07",
-        cliente: "Cliente de ejemplo 3",
-        email: "cliente3@example.com",
-        pago: "Rechazado",
-        preparacion: "Pendiente",
-        productos: [
-            {
-                nombre: "Perfume de demostración",
-                marca: "Essenzia",
-                cantidad: 1,
-                precio: 89990
-            }
-        ],
-        historial: [
-            {
-                fecha: "2026-11-07",
-                descripcion: "Pedido registrado (demo)"
-            }
-        ]
-    },
-    {
-        id: "ESS-004",
-        fecha: "2026-11-08",
-        cliente: "Cliente de ejemplo 4",
-        email: "cliente4@example.com",
-        pago: "Aprobado",
-        preparacion: "Preparando",
-        productos: [
-            {
-                nombre: "Aventus",
-                marca: "Creed",
-                cantidad: 1,
-                precio: 329990
-            }
-        ],
-        historial: [
-            {
-                fecha: "2026-11-08",
-                descripcion: "Pedido registrado (demo)"
-            },
-            {
-                fecha: "2026-11-09",
-                descripcion: "Preparación iniciada (demo)"
-            }
-        ]
-    }
+const ESTADOS_PREPARACION = [
+    "Pendiente",
+    "Preparando",
+    "Enviado",
+    "Entregado"
 ];
 
+let pedidos = [];
+let pedidoActual = null;
+let cargando = false;
+let guardando = false;
+let solicitudDetalle = 0;
+let inicializado = false;
+let errorCarga = "";
+
 // =====================================================
-// FUNCIONES DE PEDIDOS
+// 2. FUNCIONES AUXILIARES
 // =====================================================
 
-function totalPedido(pedido) {
-    return pedido.productos.reduce(
-        (total, producto) =>
-            total + producto.precio * producto.cantidad,
-        0
+function escapar(valor) {
+    return String(valor ?? "").replace(
+        /[&<>"']/g,
+        caracter => ({
+            "&": "&amp;",
+            "<": "&lt;",
+            ">": "&gt;",
+            '"': "&quot;",
+            "'": "&#39;"
+        })[caracter]
     );
 }
 
+function normalizarTexto(valor) {
+    return String(valor ?? "")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase()
+        .trim();
+}
+
+function formatearFecha(valor) {
+    if (!valor) return "Sin fecha";
+
+    const texto = String(valor);
+
+    const coincidencia = texto.match(
+        /^(\d{4})-(\d{2})-(\d{2})/
+    );
+
+    if (!coincidencia) {
+        return texto;
+    }
+
+    return `${coincidencia[3]}/${coincidencia[2]}/${coincidencia[1]}`;
+}
+
+function formatearFechaHora(valor) {
+    if (!valor) return "Sin fecha";
+
+    const fecha = formatearFecha(valor);
+
+    const hora = String(valor).match(
+        /[T ](\d{2}:\d{2})/
+    );
+
+    return hora
+        ? `${fecha} · ${hora[1]}`
+        : fecha;
+}
+
+function nombrePago(estado) {
+
+    const nombres = {
+        aprobado: "Aprobado",
+        pendiente: "Pendiente",
+        rechazado: "Rechazado",
+        revision: "En revisión",
+        cancelado: "Cancelado",
+        reembolsado: "Reembolsado"
+    };
+
+    return nombres[normalizarTexto(estado)]
+        || estado
+        || "Desconocido";
+}
+
 function clasePago(estado) {
-    return {
-        Aprobado: "activo",
-        Pendiente: "bajo",
-        Rechazado: "agotado"
-    }[estado] || "bajo";
+
+    switch (normalizarTexto(estado)) {
+
+        case "aprobado":
+            return "activo";
+
+        case "rechazado":
+        case "cancelado":
+        case "reembolsado":
+            return "agotado";
+
+        default:
+            return "bajo";
+    }
 }
 
 function clasePreparacion(estado) {
-    return {
-        Pendiente: "bajo",
-        Preparando: "activo",
-        Enviado: "activo",
-        Entregado: "activo"
-    }[estado] || "bajo";
+
+    switch (normalizarTexto(estado)) {
+
+        case "preparando":
+        case "enviado":
+        case "entregado":
+            return "activo";
+
+        default:
+            return "bajo";
+    }
 }
 
 function estadoHTML(estado, clase) {
@@ -166,18 +156,278 @@ function estadoHTML(estado, clase) {
     `;
 }
 
+function modalidadHTML(modalidad) {
+
+    const clase = modalidad === "Registrado"
+        ? "registrado"
+        : "invitado";
+
+    return `
+        <span class="pedido-modalidad ${clase}">
+            ${escapar(modalidad || "Sin cuenta asociada")}
+        </span>
+    `;
+}
+
+function obtenerSiguienteEstado(estado) {
+
+    const indice = ESTADOS_PREPARACION.indexOf(estado);
+
+    if (
+        indice === -1 ||
+        indice >= ESTADOS_PREPARACION.length - 1
+    ) {
+        return null;
+    }
+
+    return ESTADOS_PREPARACION[indice + 1];
+}
+
 // =====================================================
-// VISTA PRINCIPAL
+// 3. CONEXIÓN CON EL BACKEND
+// =====================================================
+
+async function solicitarAPI(ruta = "", opciones = {}) {
+
+    const respuesta = await fetch(
+        `${API_PEDIDOS}${ruta}`,
+        {
+            ...opciones,
+            credentials: "include",
+            cache: "no-store",
+            headers: {
+                Accept: "application/json",
+                ...(opciones.headers || {})
+            }
+        }
+    );
+
+    const datos = await respuesta.json().catch(() => null);
+
+    if (respuesta.status === 401) {
+        throw new Error(
+            "Tu sesión ha expirado. Inicia sesión nuevamente."
+        );
+    }
+
+    if (respuesta.status === 403) {
+        throw new Error(
+            "No tienes autorización para realizar esta operación."
+        );
+    }
+
+    if (!respuesta.ok) {
+        throw new Error(
+            datos?.error ||
+            "No se pudo completar la operación."
+        );
+    }
+
+    if (!datos) {
+        throw new Error(
+            "El servidor devolvió una respuesta inválida."
+        );
+    }
+
+    return datos;
+}
+
+// =====================================================
+// 4. NORMALIZAR PEDIDOS
+// =====================================================
+
+function normalizarPedido(pedido) {
+
+    return {
+        id: Number(pedido.id),
+
+        referencia: pedido.referencia || "",
+
+        orderId:
+            pedido.orderId ??
+            pedido.mercado_pago_order_id ??
+            "",
+
+        usuarioId:
+            pedido.usuarioId ??
+            pedido.usuario_id ??
+            null,
+
+        modalidad:
+            pedido.modalidad ||
+            "Sin cuenta asociada",
+
+        cliente:
+            pedido.cliente ??
+            pedido.cliente_nombre ??
+            "Sin nombre",
+
+        email:
+            pedido.email ??
+            pedido.cliente_email ??
+            "",
+
+        telefono:
+            pedido.telefono ??
+            pedido.cliente_telefono ??
+            "",
+
+        region: pedido.region || "",
+
+        comuna: pedido.comuna || "",
+
+        direccion: pedido.direccion || "",
+
+        direccionAdicional:
+            pedido.direccionAdicional ??
+            pedido.direccion_adicional ??
+            "",
+
+        total: Number(pedido.total),
+
+        pago: normalizarTexto(
+            pedido.estadoPago ??
+            pedido.estado_pago ??
+            pedido.pago
+        ),
+
+        preparacion:
+            pedido.preparacion ??
+            pedido.estado_preparacion ??
+            "Pendiente",
+
+        stockDescontado: Number(
+            pedido.stockDescontado ??
+            pedido.stock_descontado ??
+            0
+        ),
+
+        fecha:
+            pedido.fecha ??
+            pedido.creado_en ??
+            "",
+
+        actualizadoEn:
+            pedido.actualizadoEn ??
+            pedido.actualizado_en ??
+            "",
+
+        cantidadProductos:
+            Number(pedido.cantidadProductos ?? 0),
+
+        productos: Array.isArray(pedido.productos)
+            ? pedido.productos
+            : [],
+
+        historial: Array.isArray(pedido.historial)
+            ? pedido.historial
+            : []
+    };
+}
+
+// =====================================================
+// 5. CARGAR PEDIDOS REALES
+// =====================================================
+
+async function cargarPedidos() {
+
+    if (cargando) return;
+
+    cargando = true;
+    errorCarga = "";
+
+    const boton = $("#actualizar-pedidos");
+
+    if (boton) {
+        boton.disabled = true;
+        boton.textContent = "Actualizando...";
+    }
+
+    renderIndicadores();
+    renderTabla();
+
+    try {
+
+        const datos = await solicitarAPI();
+
+        if (!Array.isArray(datos.pedidos)) {
+            throw new Error(
+                "El listado de pedidos no es válido."
+            );
+        }
+
+        pedidos = datos.pedidos
+            .map(normalizarPedido)
+            .filter(pedido =>
+                Number.isSafeInteger(pedido.id) &&
+                pedido.id > 0 &&
+                Number.isSafeInteger(pedido.total) &&
+                pedido.total >= 0
+            );
+
+    } catch (error) {
+
+        console.error(
+            "Error cargando pedidos:",
+            error
+        );
+
+        errorCarga = error.message;
+
+    } finally {
+
+        cargando = false;
+
+        if (boton) {
+            boton.disabled = false;
+            boton.textContent = "↻ Actualizar";
+        }
+
+        renderIndicadores();
+        renderTabla();
+    }
+}
+
+// =====================================================
+// 6. CREAR VISTA PRINCIPAL
 // =====================================================
 
 function crearVista() {
+
     $("#admin-contenido").innerHTML = `
+
+        <div class="pedidos-live-notice">
+            <span class="pedidos-live-dot"></span>
+            Pedidos registrados en la base de datos
+        </div>
+
         <div
             id="pedidos-indicadores"
             class="kpi-grid"
         ></div>
 
         <section class="admin-card">
+
+            <div class="pedidos-toolbar-heading">
+
+                <div>
+                    <h2>Gestión de pedidos</h2>
+
+                    <p>
+                        Consulta compras y administra
+                        su preparación y despacho.
+                    </p>
+                </div>
+
+                <button
+                    id="actualizar-pedidos"
+                    type="button"
+                    class="admin-button secondary"
+                >
+                    ↻ Actualizar
+                </button>
+
+            </div>
 
             <div class="table-toolbar">
 
@@ -195,15 +445,18 @@ function crearVista() {
                     aria-label="Filtrar por pago"
                 >
                     <option value="">Todos los pagos</option>
-                    <option value="Aprobado">Aprobados</option>
-                    <option value="Pendiente">Pendientes</option>
-                    <option value="Rechazado">Rechazados</option>
+                    <option value="aprobado">Aprobados</option>
+                    <option value="pendiente">Pendientes</option>
+                    <option value="rechazado">Rechazados</option>
+                    <option value="revision">En revisión</option>
+                    <option value="cancelado">Cancelados</option>
+                    <option value="reembolsado">Reembolsados</option>
                 </select>
 
                 <select
                     id="filtro-preparacion"
                     class="admin-select"
-                    aria-label="Filtrar por preparación"
+                    aria-label="Filtrar preparación"
                 >
                     <option value="">Todos los envíos</option>
                     <option value="Pendiente">Pendientes</option>
@@ -212,11 +465,25 @@ function crearVista() {
                     <option value="Entregado">Entregados</option>
                 </select>
 
+                <select
+                    id="filtro-modalidad"
+                    class="admin-select"
+                    aria-label="Filtrar tipo de cliente"
+                >
+                    <option value="">Todos los clientes</option>
+                    <option value="Registrado">Registrados</option>
+                    <option value="Invitado">Invitados</option>
+                    <option value="Sin cuenta asociada">
+                        Sin cuenta asociada
+                    </option>
+                </select>
+
             </div>
 
             <p
                 id="contador-pedidos"
                 class="admin-eyebrow"
+                aria-live="polite"
             ></p>
 
             <div id="tabla-pedidos"></div>
@@ -228,96 +495,199 @@ function crearVista() {
 }
 
 // =====================================================
-// INDICADORES
+// 7. INDICADORES ADMINISTRATIVOS
 // =====================================================
 
 function renderIndicadores() {
+
+    const contenedor = $("#pedidos-indicadores");
+
+    if (!contenedor) return;
+
     const aprobados = pedidos.filter(
-        p => p.pago === "Aprobado"
+        pedido => pedido.pago === "aprobado"
     ).length;
 
     const pendientes = pedidos.filter(
-        p => p.pago === "Pendiente"
+        pedido => pedido.pago === "pendiente"
     ).length;
 
-    const rechazados = pedidos.filter(
-        p => p.pago === "Rechazado"
+    const porPreparar = pedidos.filter(
+        pedido =>
+            pedido.pago === "aprobado" &&
+            pedido.stockDescontado === 1 &&
+            pedido.preparacion === "Pendiente"
     ).length;
 
-    $("#pedidos-indicadores").innerHTML = `
+    const mostrar = valor =>
+        cargando || errorCarga ? "—" : valor;
+
+    contenedor.innerHTML = `
+
         <article class="kpi-card">
-            <small>Total de pedidos</small>
-            <strong>${pedidos.length}</strong>
-            <span>Pedidos de demostración</span>
+            <small>Pedidos consultados</small>
+            <strong>${mostrar(pedidos.length)}</strong>
+            <span>Compras registradas</span>
         </article>
 
         <article class="kpi-card">
-            <small>Aprobados</small>
-            <strong>${aprobados}</strong>
-            <span>Pagos simulados</span>
+            <small>Pagos aprobados</small>
+            <strong>${mostrar(aprobados)}</strong>
+            <span>Pagos confirmados</span>
         </article>
 
         <article class="kpi-card">
-            <small>Pendientes</small>
-            <strong>${pendientes}</strong>
+            <small>Pagos pendientes</small>
+            <strong>${mostrar(pendientes)}</strong>
             <span>Esperando confirmación</span>
         </article>
 
         <article class="kpi-card">
-            <small>Rechazados</small>
-            <strong>${rechazados}</strong>
-            <span>Pagos simulados</span>
+            <small>Por preparar</small>
+            <strong>${mostrar(porPreparar)}</strong>
+            <span>Listos para preparación</span>
         </article>
     `;
 }
 
 // =====================================================
-// TABLA DE PEDIDOS
+// 8. FILTRAR PEDIDOS
 // =====================================================
 
-function renderTabla() {
-    const busqueda = $("#buscar-pedido").value
-        .trim()
-        .toLocaleLowerCase("es");
+function obtenerPedidosFiltrados() {
+
+    const busqueda = normalizarTexto(
+        $("#buscar-pedido").value
+    );
 
     const filtroPago = $("#filtro-pago").value;
-    const filtroPreparacion = $("#filtro-preparacion").value;
 
-    const lista = pedidos.filter(pedido => {
-        const texto = `
+    const filtroPreparacion =
+        $("#filtro-preparacion").value;
+
+    const filtroModalidad =
+        $("#filtro-modalidad").value;
+
+    return pedidos.filter(pedido => {
+
+        const texto = normalizarTexto(`
             ${pedido.id}
+            #${pedido.id}
+            ${pedido.referencia}
             ${pedido.cliente}
             ${pedido.email}
-        `.toLocaleLowerCase("es");
+            ${pedido.telefono}
+            ${pedido.comuna}
+            ${pedido.modalidad}
+        `);
 
-        return texto.includes(busqueda) &&
-            (!filtroPago || pedido.pago === filtroPago) &&
+        return (
+            texto.includes(busqueda) &&
+
+            (
+                !filtroPago ||
+                pedido.pago === filtroPago
+            ) &&
+
             (
                 !filtroPreparacion ||
                 pedido.preparacion === filtroPreparacion
-            );
+            ) &&
+
+            (
+                !filtroModalidad ||
+                pedido.modalidad === filtroModalidad
+            )
+        );
     });
+}
+
+// =====================================================
+// 9. RENDERIZAR TABLA
+// =====================================================
+
+function renderTabla() {
+
+    const contenedor = $("#tabla-pedidos");
+
+    if (!contenedor) return;
+
+    if (cargando) {
+
+        $("#contador-pedidos").textContent =
+            "Consultando pedidos";
+
+        contenedor.innerHTML = `
+            <div class="empty-message">
+                Cargando pedidos desde la base de datos...
+            </div>
+        `;
+
+        return;
+    }
+
+    if (errorCarga) {
+
+        $("#contador-pedidos").textContent =
+            "Error de conexión";
+
+        contenedor.innerHTML = `
+            <div class="pedido-warning" role="alert">
+
+                <p>${escapar(errorCarga)}</p>
+
+                <button
+                    type="button"
+                    class="admin-button secondary"
+                    data-reintentar-pedidos
+                >
+                    Reintentar
+                </button>
+
+            </div>
+        `;
+
+        return;
+    }
+
+    const lista = obtenerPedidosFiltrados();
 
     $("#contador-pedidos").textContent =
-        `${lista.length} pedidos encontrados`;
+        `${lista.length} de ${pedidos.length} pedidos consultados`;
 
     const filas = lista.map(pedido => `
+
         <tr>
+
             <td>
-                <strong>${escapar(pedido.id)}</strong>
+                <strong>#${pedido.id}</strong>
             </td>
 
-            <td>${escapar(pedido.fecha)}</td>
+            <td>
+                ${escapar(formatearFecha(pedido.fecha))}
+            </td>
 
             <td>
                 <strong>${escapar(pedido.cliente)}</strong>
-                <div>${escapar(pedido.email)}</div>
+
+                <div class="pedido-email">
+                    ${escapar(pedido.email)}
+                </div>
             </td>
 
-            <td>${CLP(totalPedido(pedido))}</td>
+            <td>
+                ${modalidadHTML(pedido.modalidad)}
+            </td>
 
             <td>
-                ${estadoHTML(pedido.pago, clasePago(pedido.pago))}
+                <strong>${CLP(pedido.total)}</strong>
+            </td>
+
+            <td>
+                ${estadoHTML(
+                    nombrePago(pedido.pago),
+                    clasePago(pedido.pago)
+                )}
             </td>
 
             <td>
@@ -331,22 +701,28 @@ function renderTabla() {
                 <button
                     type="button"
                     class="product-action"
-                    data-ver-pedido="${escapar(pedido.id)}"
+                    data-ver-pedido="${pedido.id}"
                 >
                     Ver detalle
                 </button>
             </td>
+
         </tr>
+
     `).join("");
 
-    $("#tabla-pedidos").innerHTML = `
+    contenedor.innerHTML = `
+
         <div class="table-wrap">
+
             <table class="admin-table">
+
                 <thead>
                     <tr>
                         <th>Pedido</th>
                         <th>Fecha</th>
                         <th>Cliente</th>
+                        <th>Modalidad</th>
                         <th>Total</th>
                         <th>Pago</th>
                         <th>Preparación</th>
@@ -355,24 +731,31 @@ function renderTabla() {
                 </thead>
 
                 <tbody>
+
                     ${filas || `
                         <tr>
-                            <td colspan="7">
-                                No se encontraron pedidos.
+                            <td colspan="8">
+                                <div class="empty-message">
+                                    No se encontraron pedidos.
+                                </div>
                             </td>
                         </tr>
                     `}
+
                 </tbody>
+
             </table>
+
         </div>
     `;
 }
 
 // =====================================================
-// MODAL DE DETALLE
+// 10. CREAR MODAL DE DETALLE
 // =====================================================
 
 function crearModal() {
+
     if ($("#modal-pedido")) return;
 
     const modal = document.createElement("div");
@@ -382,13 +765,16 @@ function crearModal() {
     modal.hidden = true;
 
     modal.innerHTML = `
+
         <div
             class="product-modal-dialog pedido-dialog"
             role="dialog"
             aria-modal="true"
             aria-labelledby="titulo-modal-pedido"
         >
+
             <div class="product-modal-header">
+
                 <h2 id="titulo-modal-pedido">
                     Detalle del pedido
                 </h2>
@@ -401,91 +787,304 @@ function crearModal() {
                 >
                     ×
                 </button>
+
             </div>
 
             <div id="contenido-detalle-pedido"></div>
+
         </div>
     `;
 
     document.body.appendChild(modal);
 
     $("#cerrar-modal-pedido").addEventListener(
-        "click", cerrarModal
+        "click",
+        cerrarModal
     );
 
     modal.addEventListener("click", evento => {
-        if (evento.target === modal) cerrarModal();
+
+        if (evento.target === modal) {
+            cerrarModal();
+        }
     });
 
     document.addEventListener("keydown", evento => {
-        if (evento.key === "Escape" && !modal.hidden) {
+
+        if (
+            evento.key === "Escape" &&
+            !modal.hidden
+        ) {
             cerrarModal();
         }
     });
 
     $("#contenido-detalle-pedido").addEventListener(
-        "click", evento => {
-            if (evento.target.id === "guardar-preparacion") {
+        "click",
+        evento => {
+
+            const botonGuardar = evento.target.closest(
+                "#guardar-preparacion"
+            );
+
+            if (botonGuardar) {
                 guardarPreparacion();
+                return;
+            }
+
+            const botonReintentar = evento.target.closest(
+                "[data-reintentar-detalle]"
+            );
+
+            if (botonReintentar) {
+                abrirDetalle(
+                    Number(botonReintentar.dataset.reintentarDetalle)
+                );
             }
         }
     );
 }
 
-function abrirDetalle(id) {
-    const pedido = pedidos.find(p => p.id === id);
+// =====================================================
+// 11. CONSULTAR DETALLE REAL
+// =====================================================
 
-    if (!pedido) return;
+async function abrirDetalle(id) {
+
+    id = Number(id);
+
+    if (
+        !Number.isSafeInteger(id) ||
+        id <= 0 ||
+        guardando
+    ) {
+        return;
+    }
+
+    const solicitud = ++solicitudDetalle;
+
+    pedidoActual = null;
 
     $("#titulo-modal-pedido").textContent =
-        `Pedido ${pedido.id}`;
+        `Pedido #${id}`;
+
+    $("#contenido-detalle-pedido").innerHTML = `
+        <div class="empty-message">
+            Consultando detalle del pedido...
+        </div>
+    `;
+
+    $("#modal-pedido").hidden = false;
+
+    $("#cerrar-modal-pedido").focus();
+
+    try {
+
+        const datos = await solicitarAPI(`/${id}`);
+
+        if (solicitud !== solicitudDetalle) return;
+
+        if (!datos.pedido) {
+            throw new Error(
+                "No se encontró el detalle del pedido."
+            );
+        }
+
+        const pedido = normalizarPedido(datos.pedido);
+
+        if (pedido.id !== id) {
+            throw new Error(
+                "El detalle recibido no corresponde al pedido."
+            );
+        }
+
+        pedidoActual = pedido;
+
+        renderDetalle(pedido);
+
+    } catch (error) {
+
+        if (solicitud !== solicitudDetalle) return;
+
+        console.error(
+            "Error consultando detalle:",
+            error
+        );
+
+        $("#contenido-detalle-pedido").innerHTML = `
+            <div class="pedido-warning" role="alert">
+
+                <p>${escapar(error.message)}</p>
+
+                <button
+                    type="button"
+                    class="admin-button secondary"
+                    data-reintentar-detalle="${id}"
+                >
+                    Reintentar
+                </button>
+
+            </div>
+        `;
+    }
+}
+
+// =====================================================
+// 12. PROGRESO DE PREPARACIÓN
+// =====================================================
+
+function renderProgreso(estadoActual) {
+
+    const indiceActual =
+        ESTADOS_PREPARACION.indexOf(estadoActual);
+
+    return `
+
+        <div class="pedido-progress">
+
+            ${ESTADOS_PREPARACION.map((estado, indice) => {
+
+                let clase = "";
+
+                if (indice < indiceActual) {
+                    clase = "completado";
+                }
+
+                if (indice === indiceActual) {
+                    clase = "actual";
+                }
+
+                return `
+
+                    <div class="pedido-progress-step ${clase}">
+
+                        <span class="pedido-progress-circle">
+                            ${indice < indiceActual
+                                ? "✓"
+                                : indice + 1}
+                        </span>
+
+                        <small>${escapar(estado)}</small>
+
+                    </div>
+                `;
+
+            }).join("")}
+
+        </div>
+    `;
+}
+
+// =====================================================
+// 13. RENDERIZAR DETALLE DEL PEDIDO
+// =====================================================
+
+function renderDetalle(pedido) {
 
     const filasProductos = pedido.productos.map(producto => `
+
         <tr>
+
             <td>
                 <strong>${escapar(producto.nombre)}</strong>
-                <div>${escapar(producto.marca)}</div>
+
+                <div class="pedido-email">
+                    ${escapar(producto.marca)}
+                </div>
             </td>
-            <td>${producto.cantidad}</td>
+
+            <td>${escapar(producto.cantidad)}</td>
+
             <td>${CLP(producto.precio)}</td>
-            <td>${CLP(producto.precio * producto.cantidad)}</td>
+
+            <td>
+                ${CLP(
+                    Number(producto.precio) *
+                    Number(producto.cantidad)
+                )}
+            </td>
+
         </tr>
+
     `).join("");
 
     const historial = pedido.historial.map(movimiento => `
+
         <div class="pedido-history-item">
-            <small>${escapar(movimiento.fecha)}</small>
+
+            <small>
+                ${escapar(formatearFechaHora(movimiento.fecha))}
+            </small>
+
             <p>${escapar(movimiento.descripcion)}</p>
+
         </div>
+
     `).join("");
 
-    const puedePreparar = pedido.pago === "Aprobado";
+    const puedePreparar =
+        pedido.pago === "aprobado" &&
+        pedido.stockDescontado === 1;
+
+    const siguienteEstado = obtenerSiguienteEstado(
+        pedido.preparacion
+    );
 
     $("#contenido-detalle-pedido").innerHTML = `
+
         <div class="pedido-info-grid">
+
             <div>
                 <small>Cliente</small>
                 <strong>${escapar(pedido.cliente)}</strong>
-                <span>${escapar(pedido.email)}</span>
+                <span>${escapar(pedido.email || "Sin correo")}</span>
             </div>
 
             <div>
-                <small>Fecha</small>
-                <strong>${escapar(pedido.fecha)}</strong>
+                <small>Modalidad de compra</small>
+                ${modalidadHTML(pedido.modalidad)}
+            </div>
+
+            <div>
+                <small>Fecha del pedido</small>
+
+                <strong>
+                    ${escapar(formatearFechaHora(pedido.fecha))}
+                </strong>
             </div>
 
             <div>
                 <small>Estado del pago</small>
-                ${estadoHTML(pedido.pago, clasePago(pedido.pago))}
+
+                ${estadoHTML(
+                    nombrePago(pedido.pago),
+                    clasePago(pedido.pago)
+                )}
             </div>
 
             <div>
                 <small>Estado de preparación</small>
+
                 ${estadoHTML(
                     pedido.preparacion,
                     clasePreparacion(pedido.preparacion)
                 )}
             </div>
+
+            <div>
+                <small>Inventario</small>
+
+                ${estadoHTML(
+                    pedido.stockDescontado === 1
+                        ? "Descontado"
+                        : "Sin descontar",
+
+                    pedido.stockDescontado === 1
+                        ? "activo"
+                        : "bajo"
+                )}
+            </div>
+
         </div>
 
         <h3 class="pedido-section-title">
@@ -493,7 +1092,9 @@ function abrirDetalle(id) {
         </h3>
 
         <div class="table-wrap">
+
             <table class="admin-table">
+
                 <thead>
                     <tr>
                         <th>Producto</th>
@@ -503,158 +1104,470 @@ function abrirDetalle(id) {
                     </tr>
                 </thead>
 
-                <tbody>${filasProductos}</tbody>
+                <tbody>
+
+                    ${filasProductos || `
+                        <tr>
+                            <td colspan="4">
+                                No hay productos registrados.
+                            </td>
+                        </tr>
+                    `}
+
+                </tbody>
+
             </table>
+
         </div>
 
         <div class="pedido-total">
+
             <span>Total del pedido</span>
-            <strong>${CLP(totalPedido(pedido))}</strong>
+
+            <strong>${CLP(pedido.total)}</strong>
+
+        </div>
+
+        <h3 class="pedido-section-title">
+            Información de despacho
+        </h3>
+
+        <div class="pedido-info-grid">
+
+            <div>
+                <small>Destinatario</small>
+                <strong>${escapar(pedido.cliente)}</strong>
+            </div>
+
+            <div>
+                <small>Teléfono</small>
+
+                <strong>
+                    ${escapar(pedido.telefono || "Sin información")}
+                </strong>
+            </div>
+
+            <div>
+                <small>Región</small>
+
+                <strong>
+                    ${escapar(pedido.region || "Sin información")}
+                </strong>
+            </div>
+
+            <div>
+                <small>Comuna</small>
+
+                <strong>
+                    ${escapar(pedido.comuna || "Sin información")}
+                </strong>
+            </div>
+
+            <div>
+                <small>Dirección</small>
+
+                <strong>
+                    ${escapar(pedido.direccion || "Sin información")}
+                </strong>
+            </div>
+
+            <div>
+                <small>Información adicional</small>
+
+                <strong>
+                    ${escapar(
+                        pedido.direccionAdicional ||
+                        "Sin información adicional"
+                    )}
+                </strong>
+            </div>
+
         </div>
 
         <h3 class="pedido-section-title">
             Gestión de preparación
         </h3>
 
-        ${
-            puedePreparar
-                ? `
-                    <div class="pedido-preparacion">
-                        <select
-                            id="nuevo-estado-preparacion"
-                            class="admin-select"
-                            aria-label="Nuevo estado de preparación"
-                        >
-                            ${[
-                                "Pendiente",
-                                "Preparando",
-                                "Enviado",
-                                "Entregado"
-                            ].map(estado => `
-                                <option
-                                    value="${estado}"
-                                    ${
-                                        pedido.preparacion === estado
-                                            ? "selected"
-                                            : ""
-                                    }
-                                >
-                                    ${estado}
-                                </option>
-                            `).join("")}
-                        </select>
+        ${renderProgreso(pedido.preparacion)}
 
-                        <button
-                            type="button"
-                            class="admin-button"
-                            id="guardar-preparacion"
-                            data-pedido="${escapar(pedido.id)}"
-                        >
-                            Guardar estado
-                        </button>
-                    </div>
-                `
-                : `
+        ${
+            !puedePreparar
+
+                ? `
                     <p class="pedido-warning">
                         No se puede gestionar la preparación
-                        mientras el pago no esté aprobado.
+                        mientras el pago y el inventario
+                        no estén confirmados.
                     </p>
                 `
+
+                : pedido.preparacion === "Entregado"
+
+                    ? `
+                        <div class="pedido-success">
+                            ✓ Este pedido ha sido entregado.
+                        </div>
+                    `
+
+                    : siguienteEstado
+
+                        ? `
+
+                            <div class="pedido-preparacion">
+
+                                <select
+                                    id="nuevo-estado-preparacion"
+                                    class="admin-select"
+                                    aria-label="Nuevo estado de preparación"
+                                >
+
+                                    <option value="${escapar(pedido.preparacion)}">
+                                        ${escapar(pedido.preparacion)}
+                                        (actual)
+                                    </option>
+
+                                    <option
+                                        value="${escapar(siguienteEstado)}"
+                                        selected
+                                    >
+                                        ${escapar(siguienteEstado)}
+                                    </option>
+
+                                </select>
+
+                                <button
+                                    type="button"
+                                    class="admin-button"
+                                    id="guardar-preparacion"
+                                    data-pedido="${pedido.id}"
+                                >
+                                    Guardar estado
+                                </button>
+
+                            </div>
+
+                            <p class="inventory-help">
+                                Los cambios se guardan en SQLite
+                                y estarán disponibles en la cuenta
+                                del cliente cuando corresponda.
+                            </p>
+
+                        `
+
+                        : `
+                            <p class="pedido-warning">
+                                El estado actual requiere revisión.
+                            </p>
+                        `
         }
+
+        <div
+            id="feedback-preparacion"
+            class="pedido-feedback"
+            role="status"
+            aria-live="polite"
+        ></div>
 
         <h3 class="pedido-section-title">
             Historial del pedido
         </h3>
 
         <div class="pedido-history">
-            ${historial}
+
+            ${historial || `
+                <p class="inventory-help">
+                    No hay movimientos registrados.
+                </p>
+            `}
+
+        </div>
+
+        <h3 class="pedido-section-title">
+            Información de la transacción
+        </h3>
+
+        <div class="pedido-info-grid">
+
+            <div>
+                <small>Referencia Essenzia</small>
+
+                <strong class="pedido-reference">
+                    ${escapar(pedido.referencia || "Sin referencia")}
+                </strong>
+            </div>
+
+            <div>
+                <small>Orden Mercado Pago</small>
+
+                <strong class="pedido-reference">
+                    ${escapar(pedido.orderId || "Sin orden asociada")}
+                </strong>
+            </div>
+
+            <div>
+                <small>Última actualización</small>
+
+                <strong>
+                    ${escapar(
+                        formatearFechaHora(pedido.actualizadoEn)
+                    )}
+                </strong>
+            </div>
+
         </div>
 
         <p class="inventory-help">
-            Esta información es demostrativa.
-            Los cambios no afectan pedidos ni pagos reales.
+            La preparación del pedido no modifica el estado
+            del pago ni vuelve a descontar inventario.
         </p>
     `;
-
-    $("#modal-pedido").hidden = false;
-    $("#cerrar-modal-pedido").focus();
 }
 
-function cerrarModal() {
-    $("#modal-pedido").hidden = true;
+// =====================================================
+// 14. MENSAJES DE PREPARACIÓN
+// =====================================================
+
+function mostrarFeedback(mensaje, error = false) {
+
+    const contenedor = $("#feedback-preparacion");
+
+    if (!contenedor) return;
+
+    contenedor.textContent = mensaje;
+
+    contenedor.className = error
+        ? "pedido-feedback error"
+        : "pedido-feedback success";
 }
 
-function guardarPreparacion() {
+// =====================================================
+// 15. GUARDAR PREPARACIÓN EN SQLITE
+// =====================================================
+
+async function guardarPreparacion() {
+
+    if (guardando || !pedidoActual) return;
+
     const boton = $("#guardar-preparacion");
 
-    if (!boton) return;
+    const selector = $("#nuevo-estado-preparacion");
 
-    const id = boton.dataset.pedido;
-    const pedido = pedidos.find(p => p.id === id);
+    if (!boton || !selector) return;
 
-    if (!pedido || pedido.pago !== "Aprobado") return;
+    const id = pedidoActual.id;
 
-    const nuevoEstado = $("#nuevo-estado-preparacion").value;
+    const nuevoEstado = selector.value;
 
-    const estados = [
-        "Pendiente",
-        "Preparando",
-        "Enviado",
-        "Entregado"
-    ];
+    const siguienteEstado = obtenerSiguienteEstado(
+        pedidoActual.preparacion
+    );
 
-    if (!estados.includes(nuevoEstado)) return;
+    if (
+        pedidoActual.pago !== "aprobado" ||
+        pedidoActual.stockDescontado !== 1
+    ) {
+        mostrarFeedback(
+            "El pago y el inventario deben estar confirmados.",
+            true
+        );
 
-    if (nuevoEstado === pedido.preparacion) {
         return;
     }
 
-    const anterior = pedido.preparacion;
+    if (nuevoEstado === pedidoActual.preparacion) {
 
-    pedido.preparacion = nuevoEstado;
+        mostrarFeedback(
+            "El pedido ya tiene este estado."
+        );
 
-    pedido.historial.unshift({
-        fecha: new Date().toLocaleString("es-CL"),
-        descripcion:
-            `Preparación: ${anterior} → ${nuevoEstado}`
-    });
+        return;
+    }
 
-    renderTabla();
-    abrirDetalle(id);
+    if (nuevoEstado !== siguienteEstado) {
+
+        mostrarFeedback(
+            "Debes avanzar al siguiente estado.",
+            true
+        );
+
+        return;
+    }
+
+    const confirmado = window.confirm(
+        `¿Confirmas cambiar el pedido #${id} ` +
+        `de "${pedidoActual.preparacion}" ` +
+        `a "${nuevoEstado}"?\n\n` +
+        "Este cambio no se puede revertir desde el panel."
+    );
+
+    if (!confirmado) return;
+
+    guardando = true;
+
+    boton.disabled = true;
+    selector.disabled = true;
+
+    boton.textContent = "Guardando...";
+
+    $("#cerrar-modal-pedido").disabled = true;
+
+    mostrarFeedback("Guardando estado...");
+
+    let cambioConfirmado = false;
+
+    try {
+
+        await solicitarAPI(
+            `/${id}/preparacion`,
+            {
+                method: "PATCH",
+
+                headers: {
+                    "Content-Type": "application/json"
+                },
+
+                body: JSON.stringify({
+                    preparacion: nuevoEstado
+                })
+            }
+        );
+
+        cambioConfirmado = true;
+
+        await cargarPedidos();
+
+    } catch (error) {
+
+        console.error(
+            "Error guardando preparación:",
+            error
+        );
+
+        mostrarFeedback(
+            error.message +
+            " Actualiza el pedido antes de reintentar.",
+            true
+        );
+
+    } finally {
+
+        guardando = false;
+
+        boton.disabled = false;
+        selector.disabled = false;
+
+        boton.textContent = "Guardar estado";
+
+        $("#cerrar-modal-pedido").disabled = false;
+    }
+
+    if (cambioConfirmado) {
+
+        await abrirDetalle(id);
+
+        if (pedidoActual?.id === id) {
+
+            mostrarFeedback(
+                "Estado de preparación actualizado correctamente."
+            );
+        }
+    }
 }
 
 // =====================================================
-// INICIALIZACIÓN
+// 16. CERRAR MODAL
 // =====================================================
 
-export function iniciarGestionPedidos() {
-    if (!$("#admin-contenido")) return;
+function cerrarModal() {
 
-    crearVista();
-    renderIndicadores();
-    renderTabla();
+    if (guardando) return;
+
+    solicitudDetalle++;
+
+    pedidoActual = null;
+
+    $("#modal-pedido").hidden = true;
+
+    $("#contenido-detalle-pedido").innerHTML = "";
+}
+
+// =====================================================
+// 17. CONFIGURAR EVENTOS
+// =====================================================
+
+function configurarEventos() {
 
     $("#buscar-pedido").addEventListener(
-        "input", renderTabla
+        "input",
+        renderTabla
     );
 
     $("#filtro-pago").addEventListener(
-        "change", renderTabla
+        "change",
+        renderTabla
     );
 
     $("#filtro-preparacion").addEventListener(
-        "change", renderTabla
+        "change",
+        renderTabla
+    );
+
+    $("#filtro-modalidad").addEventListener(
+        "change",
+        renderTabla
+    );
+
+    $("#actualizar-pedidos").addEventListener(
+        "click",
+        cargarPedidos
     );
 
     $("#tabla-pedidos").addEventListener(
-        "click", evento => {
+        "click",
+        evento => {
+
             const boton = evento.target.closest(
                 "[data-ver-pedido]"
             );
 
-            if (!boton) return;
+            if (boton) {
 
-            abrirDetalle(boton.dataset.verPedido);
+                abrirDetalle(
+                    Number(boton.dataset.verPedido)
+                );
+
+                return;
+            }
+
+            const reintentar = evento.target.closest(
+                "[data-reintentar-pedidos]"
+            );
+
+            if (reintentar) {
+                cargarPedidos();
+            }
         }
     );
+}
+
+// =====================================================
+// 18. INICIALIZACIÓN
+// =====================================================
+
+export async function iniciarGestionPedidos() {
+
+    if (
+        inicializado ||
+        !$("#admin-contenido")
+    ) {
+        return;
+    }
+
+    inicializado = true;
+
+    crearVista();
+
+    configurarEventos();
+
+    await cargarPedidos();
 }

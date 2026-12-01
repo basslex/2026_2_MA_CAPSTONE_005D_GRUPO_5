@@ -324,3 +324,991 @@ a {
         grid-template-columns: 1fr;
     }
 }
+
+
+/* =====================================================
+   ESSENZIA - FAVORITOS Y DATOS PERSONALES
+===================================================== */
+
+/* RESPETAR PANELES OCULTOS */
+
+.cuenta-panel[hidden] {
+    display: none !important;
+}
+
+/* ENLACES DEL RESUMEN */
+
+.resumen-enlace {
+    display: inline-block;
+
+    margin-top: 12px;
+    padding: 0;
+
+    background: transparent;
+    border: none;
+
+    color: #173d39;
+
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+
+    cursor: pointer;
+}
+
+.resumen-enlace:hover {
+    text-decoration: underline;
+}
+
+/* GRID DE FAVORITOS */
+
+.cuenta-favoritos-grid {
+    display: grid;
+
+    grid-template-columns:
+        repeat(3, minmax(0, 1fr));
+
+    gap: 20px;
+
+    margin-top: 28px;
+}
+
+/* TARJETAS */
+
+.cuenta-favorito-card {
+    min-width: 0;
+
+    overflow: hidden;
+
+    background: #ffffff;
+
+    border: 1px solid #e7e4df;
+    border-radius: 12px;
+
+    transition:
+        box-shadow 0.25s ease,
+        transform 0.25s ease;
+}
+
+.cuenta-favorito-card:hover {
+    transform: translateY(-3px);
+
+    box-shadow:
+        0 10px 25px rgba(0, 0, 0, 0.07);
+}
+
+/* IMAGEN DEL PERFUME */
+
+.cuenta-favorito-imagen {
+    position: relative;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    height: 230px;
+
+    padding: 30px 20px 20px;
+
+    background: #f7f5f1;
+}
+
+.cuenta-favorito-imagen img {
+    width: 100%;
+    height: 100%;
+
+    object-fit: contain;
+
+    mix-blend-mode: multiply;
+}
+
+.cuenta-favorito-imagen .favorito-btn {
+    top: 12px;
+    right: 12px;
+}
+
+.favorito-sin-imagen {
+    font-family: "Playfair Display", Georgia, serif;
+
+    font-size: 18px;
+    letter-spacing: 3px;
+
+    color: #b99a60;
+}
+
+/* INFORMACIÓN */
+
+.cuenta-favorito-info {
+    display: flex;
+    flex-direction: column;
+
+    gap: 10px;
+
+    padding: 18px;
+}
+
+.cuenta-favorito-marca {
+    font-size: 11px;
+    font-weight: 600;
+
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+
+    color: #777777;
+}
+
+.cuenta-favorito-info h3 {
+    margin: 0;
+
+    font-family: "Playfair Display", Georgia, serif;
+
+    font-size: 19px;
+    line-height: 1.4;
+
+    color: #181818;
+
+    overflow-wrap: anywhere;
+}
+
+.cuenta-favorito-precio {
+    font-size: 20px;
+    font-weight: 600;
+
+    color: #181818;
+}
+
+/* STOCK */
+
+.cuenta-favorito-stock {
+    font-size: 12px;
+    font-weight: 500;
+}
+
+.cuenta-favorito-stock.stock-disponible {
+    color: #28734d;
+}
+
+.cuenta-favorito-stock.stock-bajo {
+    color: #9a691b;
+}
+
+.cuenta-favorito-stock.stock-agotado {
+    color: #a94a4a;
+}
+
+/* BOTÓN VER PERFUME */
+
+.cuenta-favorito-detalle {
+    display: block;
+
+    margin-top: 8px;
+    padding: 12px 10px;
+
+    background: #173d39;
+    color: #ffffff;
+
+    border-radius: 6px;
+
+    font-size: 13px;
+    font-weight: 500;
+
+    text-align: center;
+    text-decoration: none;
+
+    transition: background 0.2s ease;
+}
+
+.cuenta-favorito-detalle:hover {
+    background: #24554e;
+}
+
+/* DATOS PERSONALES */
+
+.datos-personales-grid {
+    display: grid;
+
+    grid-template-columns:
+        repeat(2, minmax(0, 1fr));
+
+    gap: 18px;
+
+    margin-top: 28px;
+}
+
+.dato-personal {
+    display: flex;
+    flex-direction: column;
+
+    gap: 10px;
+
+    padding: 24px;
+
+    background: #faf9f7;
+
+    border: 1px solid #e8e5df;
+    border-radius: 10px;
+}
+
+.dato-personal span {
+    color: #777777;
+
+    font-size: 12px;
+    font-weight: 500;
+
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+}
+
+.dato-personal strong {
+    color: #181818;
+
+    font-size: 16px;
+    font-weight: 600;
+
+    overflow-wrap: anywhere;
+}
+
+.datos-nota {
+    margin-top: 24px;
+
+    color: #777777;
+
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+/* RESPONSIVE */
+
+@media (max-width: 1100px) {
+
+    .cuenta-favoritos-grid {
+        grid-template-columns:
+            repeat(2, minmax(0, 1fr));
+    }
+
+}
+
+@media (max-width: 650px) {
+
+    .cuenta-favoritos-grid {
+        grid-template-columns:
+            repeat(2, minmax(0, 1fr));
+
+        gap: 12px;
+    }
+
+    .cuenta-favorito-imagen {
+        height: 180px;
+
+        padding: 24px 12px 12px;
+    }
+
+    .cuenta-favorito-info {
+        padding: 12px;
+    }
+
+    .cuenta-favorito-info h3 {
+        font-size: 16px;
+    }
+
+    .cuenta-favorito-precio {
+        font-size: 17px;
+    }
+
+    .datos-personales-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .dato-personal {
+        padding: 18px;
+    }
+
+}
+
+@media (max-width: 380px) {
+
+    .cuenta-favoritos-grid {
+        grid-template-columns: 1fr;
+    }
+
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+    .cuenta-favorito-card,
+    .cuenta-favorito-detalle {
+        transition: none;
+    }
+
+}
+
+
+/* =====================================================
+   ESSENZIA - HISTORIAL DE PEDIDOS
+===================================================== */
+
+.pedidos-lista {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    margin-top: 28px;
+}
+
+/* TARJETA DE PEDIDO */
+
+.pedido-card {
+    background: #ffffff;
+    border: 1px solid #e7e4df;
+    border-radius: 12px;
+    overflow: hidden;
+    transition: box-shadow 0.2s ease;
+}
+
+.pedido-card:hover {
+    box-shadow: 0 6px 22px rgba(0, 0, 0, 0.05);
+}
+
+.pedido-card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 16px;
+    padding: 24px;
+    background: #faf9f7;
+    border-bottom: 1px solid #e7e4df;
+}
+
+.pedido-label {
+    display: block;
+    color: #9a7c42;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+}
+
+.pedido-card-header h3 {
+    margin: 8px 0;
+    font-family: "Playfair Display", Georgia, serif;
+    font-size: 25px;
+    color: #181818;
+}
+
+.pedido-fecha {
+    font-size: 13px;
+    color: #777777;
+}
+
+/* INFORMACIÓN DEL PEDIDO */
+
+.pedido-card-body {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+    padding: 24px;
+}
+
+.pedido-dato {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.pedido-dato > span {
+    color: #777777;
+    font-size: 13px;
+}
+
+.pedido-dato strong {
+    color: #181818;
+    font-size: 18px;
+}
+
+.pedido-dato .pedido-total {
+    font-size: 24px;
+    font-weight: 600;
+}
+
+/* ESTADOS */
+
+.pedido-estado {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 8px 12px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.4;
+}
+
+.pedido-estado::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    background: currentColor;
+}
+
+.estado-exitoso {
+    color: #28734d;
+    background: #eaf5ee;
+}
+
+.estado-pendiente {
+    color: #95661c;
+    background: #faf1de;
+}
+
+.estado-proceso {
+    color: #315d91;
+    background: #eaf1fa;
+}
+
+.estado-error {
+    color: #a94444;
+    background: #fbecec;
+}
+
+.estado-neutro {
+    color: #666666;
+    background: #f1f1f1;
+}
+
+/* PIE DE TARJETA */
+
+.pedido-card-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+    padding: 18px 24px;
+    border-top: 1px solid #e7e4df;
+}
+
+/* BOTONES */
+
+.pedido-button {
+    padding: 12px 20px;
+    border: none;
+    border-radius: 6px;
+    background: #173d39;
+    color: #ffffff;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.2s ease;
+}
+
+.pedido-button:hover {
+    background: #24554e;
+}
+
+.pedido-volver {
+    padding: 0;
+    margin-bottom: 24px;
+    border: none;
+    background: transparent;
+    color: #173d39;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.pedido-volver:hover {
+    text-decoration: underline;
+}
+
+/* DETALLE DE PEDIDO */
+
+.pedido-detalle {
+    margin-top: 28px;
+}
+
+.pedido-detalle-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 20px;
+    padding: 24px;
+    background: #faf9f7;
+    border: 1px solid #e7e4df;
+    border-radius: 10px;
+}
+
+.pedido-detalle-header h2 {
+    margin: 10px 0;
+}
+
+.pedido-estados {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+}
+
+/* PRODUCTOS COMPRADOS */
+
+.pedido-productos {
+    margin-top: 24px;
+    padding: 24px;
+    border: 1px solid #e7e4df;
+    border-radius: 10px;
+}
+
+.pedido-productos h3,
+.pedido-despacho h3 {
+    margin: 0 0 20px;
+    font-family: "Playfair Display", Georgia, serif;
+    font-size: 21px;
+    color: #181818;
+}
+
+.pedido-producto {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    padding: 20px 0;
+    border-bottom: 1px solid #e7e4df;
+}
+
+.pedido-producto h4 {
+    margin: 6px 0;
+    font-size: 16px;
+    font-weight: 500;
+    color: #181818;
+}
+
+.pedido-producto small {
+    color: #777777;
+    font-size: 12px;
+}
+
+.pedido-producto > strong {
+    flex-shrink: 0;
+    font-size: 16px;
+    color: #181818;
+}
+
+/* TOTAL */
+
+.pedido-resumen-total {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    margin-top: 20px;
+}
+
+.pedido-resumen-total span {
+    color: #555555;
+    font-size: 14px;
+}
+
+.pedido-resumen-total strong {
+    font-size: 26px;
+    font-weight: 600;
+    color: #173d39;
+}
+
+/* INFORMACIÓN DE DESPACHO */
+
+.pedido-despacho {
+    margin-top: 24px;
+    padding: 24px;
+    background: #faf9f7;
+    border: 1px solid #e7e4df;
+    border-radius: 10px;
+}
+
+.pedido-despacho-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px;
+}
+
+.pedido-despacho-grid > div {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.pedido-despacho-grid span {
+    font-size: 12px;
+    color: #777777;
+}
+
+.pedido-despacho-grid strong {
+    font-size: 14px;
+    font-weight: 500;
+    color: #181818;
+    overflow-wrap: anywhere;
+}
+
+.pedido-nota {
+    margin-top: 20px;
+    color: #888888;
+    font-size: 11px;
+    overflow-wrap: anywhere;
+}
+
+/* PAGINACIÓN */
+
+.pedidos-paginacion {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin-top: 28px;
+}
+
+.pedidos-paginacion button {
+    padding: 10px 16px;
+    border: 1px solid #e7e4df;
+    border-radius: 6px;
+    background: #ffffff;
+    color: #173d39;
+    font-family: inherit;
+    cursor: pointer;
+}
+
+.pedidos-paginacion button:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+.pedidos-paginacion span {
+    font-size: 12px;
+    color: #777777;
+}
+
+/* RESPONSIVE */
+
+@media (max-width: 650px) {
+
+    .pedido-card-header,
+    .pedido-card-body,
+    .pedido-card-footer,
+    .pedido-detalle-header,
+    .pedido-productos,
+    .pedido-despacho {
+        padding: 18px;
+    }
+
+    .pedido-card-footer {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .pedido-card-footer .pedido-button {
+        width: 100%;
+    }
+
+    .pedido-despacho-grid {
+        grid-template-columns: 1fr;
+        gap: 18px;
+    }
+
+    .pedido-resumen-total strong {
+        font-size: 21px;
+    }
+
+    .pedido-dato .pedido-total {
+        font-size: 20px;
+    }
+
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+    .pedido-card,
+    .pedido-button {
+        transition: none;
+    }
+
+}
+
+
+
+/* =====================================================
+   ESSENZIA - SEGURIDAD DE LA CUENTA
+===================================================== */
+
+.seguridad-card {
+    min-width: 0;
+    margin-top: 24px;
+    padding: 28px;
+    background: #ffffff;
+    border: 1px solid #e7e4df;
+    border-radius: 12px;
+}
+
+/* ENCABEZADO */
+
+.seguridad-encabezado {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 24px;
+}
+
+.seguridad-encabezado > div:last-child {
+    min-width: 0;
+}
+
+.seguridad-icono {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 52px;
+    height: 52px;
+    background: #f5f0e5;
+    color: #9d7822;
+    border-radius: 50%;
+    font-size: 25px;
+}
+
+.seguridad-encabezado h3 {
+    margin: 0 0 7px;
+    font-family: "Playfair Display", Georgia, serif;
+    font-size: 23px;
+    font-weight: 500;
+    color: #181818;
+}
+
+.seguridad-encabezado p {
+    margin: 0;
+    color: #777777;
+    font-size: 13px;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+}
+
+/* ESTADO DEL CORREO */
+
+.seguridad-estado {
+    display: inline-flex;
+    align-items: center;
+    padding: 9px 14px;
+    border-radius: 6px;
+    background: #f1f1f1;
+    color: #666666;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.5;
+}
+
+.seguridad-estado.verificado {
+    background: #eaf5ee;
+    color: #28734d;
+}
+
+.seguridad-estado.pendiente {
+    background: #faf1de;
+    color: #95661c;
+}
+
+#seguridad-descripcion {
+    margin: 18px 0;
+    font-size: 13px;
+    color: #777777;
+    line-height: 1.8;
+}
+
+/* FORMULARIO */
+
+.seguridad-form {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    max-width: 520px;
+}
+
+.seguridad-form > label {
+    margin-top: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #333333;
+}
+
+.seguridad-form > input {
+    width: 100%;
+    min-width: 0;
+    padding: 15px;
+    border: 1px solid #e7e4df;
+    border-radius: 7px;
+    background: #faf9f7;
+    color: #181818;
+    font-family: inherit;
+    font-size: 14px;
+    outline: none;
+    transition:
+        border-color 0.2s ease,
+        box-shadow 0.2s ease;
+}
+
+.seguridad-form > input:focus {
+    border-color: #b99a60;
+    box-shadow:
+        0 0 0 3px rgba(185, 154, 96, 0.12);
+}
+
+.seguridad-form > input::placeholder {
+    color: #858585;
+    font-size: 13px;
+}
+
+/* MOSTRAR CONTRASEÑAS */
+
+.seguridad-checkbox {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    cursor: pointer;
+}
+
+.seguridad-checkbox input {
+    width: 16px;
+    height: 16px;
+    accent-color: #173d39;
+    cursor: pointer;
+}
+
+/* AVISO */
+
+.seguridad-aviso {
+    margin-top: 10px;
+    padding: 17px;
+    border-left: 3px solid #b99a60;
+    border-radius: 5px;
+    background: #faf7ef;
+}
+
+.seguridad-aviso strong {
+    color: #80601d;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.seguridad-aviso p {
+    margin: 8px 0 0;
+    color: #74674e;
+    font-size: 12px;
+    line-height: 1.8;
+}
+
+/* BOTONES */
+
+.seguridad-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 14px 22px;
+    border: none;
+    border-radius: 7px;
+    background: #173d39;
+    color: #ffffff;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.5;
+    cursor: pointer;
+    transition: background 0.2s ease;
+}
+
+.seguridad-button:hover:not(:disabled) {
+    background: #24554e;
+}
+
+.seguridad-button:focus-visible {
+    outline: 3px solid #b99a60;
+    outline-offset: 3px;
+}
+
+.seguridad-button:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+.seguridad-button[hidden] {
+    display: none !important;
+}
+
+.seguridad-form .seguridad-button {
+    align-self: flex-start;
+}
+
+/* MENSAJES */
+
+.seguridad-mensaje {
+    margin: 10px 0 0;
+    font-size: 13px;
+    line-height: 1.7;
+    overflow-wrap: anywhere;
+}
+
+.seguridad-mensaje:empty {
+    display: none;
+}
+
+.seguridad-mensaje.error {
+    color: #b42318;
+}
+
+.seguridad-mensaje.success {
+    color: #28734d;
+}
+
+.seguridad-mensaje.info {
+    color: #777777;
+}
+
+/* RESPONSIVE */
+
+@media (max-width: 650px) {
+
+    .seguridad-card {
+        padding: 20px;
+    }
+
+    .seguridad-encabezado {
+        gap: 12px;
+    }
+
+    .seguridad-encabezado h3 {
+        font-size: 21px;
+    }
+
+    .seguridad-icono {
+        width: 44px;
+        height: 44px;
+        font-size: 21px;
+    }
+
+    .seguridad-button {
+        width: 100%;
+    }
+
+    .seguridad-form > input {
+        font-size: 16px;
+    }
+
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+    .seguridad-button,
+    .seguridad-form > input {
+        transition: none;
+    }
+
+}
+
